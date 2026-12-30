@@ -1,0 +1,3389 @@
+```html
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#6d431d" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="증강 오목" />
+    <title>증강 오목 (Augmented Gomoku)</title>
+    <!-- 오프라인 전용 인라인 SVG 아이콘 (외부 네트워크 요청 없음) -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='26' fill='%236d431d'/%3E%3Crect x='12' y='12' width='104' height='104' rx='18' fill='%23dfb573'/%3E%3Cg stroke='%234a3119' stroke-width='3'%3E%3Cline x1='32' y1='32' x2='96' y2='32'/%3E%3Cline x1='32' y1='64' x2='96' y2='64'/%3E%3Cline x1='32' y1='96' x2='96' y2='96'/%3E%3Cline x1='32' y1='32' x2='32' y2='96'/%3E%3Cline x1='64' y1='32' x2='64' y2='96'/%3E%3Cline x1='96' y1='32' x2='96' y2='96'/%3E%3C/g%3E%3Ccircle cx='48' cy='48' r='15' fill='%231a1a1a'/%3E%3Ccircle cx='80' cy='80' r='15' fill='%23f7f3eb' stroke='%239b8b72' stroke-width='2'/%3E%3C/svg%3E" />
+    <link rel="apple-touch-icon" href="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%236d431d'/%3E%3Crect x='18' y='18' width='156' height='156' rx='28' fill='%23dfb573'/%3E%3Cg stroke='%234a3119' stroke-width='4.5'%3E%3Cline x1='48' y1='48' x2='144' y2='48'/%3E%3Cline x1='48' y1='96' x2='144' y2='96'/%3E%3Cline x1='48' y1='144' x2='144' y2='144'/%3E%3Cline x1='48' y1='48' x2='48' y2='144'/%3E%3Cline x1='96' y1='48' x2='96' y2='144'/%3E%3Cline x1='144' y1='48' x2='144' y2='144'/%3E%3C/g%3E%3Ccircle cx='72' cy='72' r='22' fill='%231a1a1a'/%3E%3Ccircle cx='120' cy='120' r='22' fill='%23f7f3eb' stroke='%239b8b72' stroke-width='3'/%3E%3C/svg%3E" />
+
+    <style>
+        /* =====================================================================
+         * 기본 테마, 리셋 & 오프라인 타이포그래피 (인터넷 불필요)
+         * ===================================================================== */
+        :root {
+            --wood-bg-1: #f7ebd7;
+            --wood-bg-2: #e7cfa8;
+            --wood-board-1: #e8be7d;
+            --wood-board-2: #cfa05e;
+            --wood-border: #6f4924;
+            --ink: #2c1e12;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100%;
+            font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Pretendard', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+            color: var(--ink);
+            background: radial-gradient(circle at 20% 10%, #fdf6e9 0%, #f1e1c6 45%, #e2c9a1 100%);
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        h1, h2, h3, p {
+            margin: 0;
+        }
+
+        button, input, textarea {
+            font-family: inherit;
+            font-size: 100%;
+            color: inherit;
+            margin: 0;
+        }
+
+        button {
+            background: transparent;
+            border: 0 solid transparent;
+            padding: 0;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            cursor: not-allowed;
+        }
+
+        input {
+            border: 0 solid transparent;
+            padding: 0;
+        }
+
+        input, textarea {
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        /* =====================================================================
+         * 오프라인 자체 내장 유틸리티 CSS (Tailwind CDN 대체)
+         * ===================================================================== */
+        .hidden { display: none !important; }
+        .block { display: block; }
+        .inline-block { display: inline-block; }
+        .inline-flex { display: inline-flex; }
+        .flex { display: flex; }
+        .flex-col { flex-direction: column; }
+        .flex-wrap { flex-wrap: wrap; }
+        .flex-1 { flex: 1 1 0%; }
+        .shrink-0 { flex-shrink: 0; }
+        .grid { display: grid; }
+        .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+        .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .items-center { align-items: center; }
+        .items-baseline { align-items: baseline; }
+        .justify-center { justify-content: center; }
+        .justify-between { justify-content: space-between; }
+        .empty\:hidden:empty { display: none; }
+
+        .relative { position: relative; }
+        .absolute { position: absolute; }
+        .fixed { position: fixed; }
+        .inset-0 { inset: 0; }
+        .top-4 { top: 1rem; }
+        .left-1\/2 { left: 50%; }
+        .-translate-x-1\/2 { transform: translateX(-50%); }
+        .z-40 { z-index: 40; }
+        .z-50 { z-index: 50; }
+        .z-\[60\] { z-index: 60; }
+        .pointer-events-none { pointer-events: none; }
+        .overflow-hidden { overflow: hidden; }
+        .overflow-y-auto { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+        .min-h-screen { min-height: 100vh; min-height: 100dvh; }
+        .min-h-\[24px\] { min-height: 24px; }
+        .min-h-\[26px\] { min-height: 26px; }
+        .min-w-0 { min-width: 0; }
+        .min-w-\[92px\] { min-width: 92px; }
+        .min-w-\[96px\] { min-width: 96px; }
+        .max-w-sm { max-width: 24rem; }
+        .max-w-md { max-width: 28rem; }
+        .max-w-lg { max-width: 32rem; }
+        .max-w-2xl { max-width: 42rem; }
+        .max-w-5xl { max-width: 64rem; }
+        .max-w-\[560px\] { max-width: 560px; }
+        .max-w-\[680px\] { max-width: 680px; }
+        .max-h-\[88vh\] { max-height: 88vh; max-height: 88dvh; }
+
+        .w-full { width: 100%; }
+        .w-4 { width: 1rem; }
+        .h-4 { height: 1rem; }
+        .w-5 { width: 1.25rem; }
+        .h-5 { height: 1.25rem; }
+        .w-6 { width: 1.5rem; }
+        .h-6 { height: 1.5rem; }
+        .w-16 { width: 4rem; }
+        .h-16 { height: 4rem; }
+        .aspect-square { aspect-ratio: 1 / 1; }
+
+        .gap-1 { gap: 0.25rem; }
+        .gap-1\.5 { gap: 0.375rem; }
+        .gap-2 { gap: 0.5rem; }
+        .gap-2\.5 { gap: 0.625rem; }
+        .gap-3 { gap: 0.75rem; }
+
+        .space-y-1 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.25rem; }
+        .space-y-2 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.5rem; }
+        .space-y-2\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.625rem; }
+        .space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.75rem; }
+        .space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; }
+        .space-y-5 > :not([hidden]) ~ :not([hidden]) { margin-top: 1.25rem; }
+
+        .p-2\.5 { padding: 0.625rem; }
+        .p-3 { padding: 0.75rem; }
+        .p-3\.5 { padding: 0.875rem; }
+        .p-4 { padding: 1rem; }
+        .p-5 { padding: 1.25rem; }
+        .p-6 { padding: 1.5rem; }
+
+        .px-0\.5 { padding-left: 0.125rem; padding-right: 0.125rem; }
+        .px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
+        .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+        .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+        .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+        .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+        .px-4 { padding-left: 1rem; padding-right: 1rem; }
+        .px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
+
+        .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+        .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+        .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+        .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+        .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+        .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+        .py-3\.5 { padding-top: 0.875rem; padding-bottom: 0.875rem; }
+        .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+
+        .pt-1 { padding-top: 0.25rem; }
+        .pt-1\.5 { padding-top: 0.375rem; }
+        .pb-1\.5 { padding-bottom: 0.375rem; }
+        .mt-0\.5 { margin-top: 0.125rem; }
+        .mt-1 { margin-top: 0.25rem; }
+        .mb-1 { margin-bottom: 0.25rem; }
+        .mb-1\.5 { margin-bottom: 0.375rem; }
+        .mb-2 { margin-bottom: 0.5rem; }
+        .mb-3 { margin-bottom: 0.75rem; }
+        .mb-4 { margin-bottom: 1rem; }
+        .mb-5 { margin-bottom: 1.25rem; }
+        .mb-6 { margin-bottom: 1.5rem; }
+        .-my-1 { margin-top: -0.25rem; margin-bottom: -0.25rem; }
+
+        .text-center { text-align: center; }
+        .text-left { text-align: left; }
+        .text-\[10px\] { font-size: 10px; line-height: 1.4; }
+        .text-\[11px\] { font-size: 11px; line-height: 1.45; }
+        .text-xs { font-size: 0.75rem; line-height: 1rem; }
+        .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+        .text-base { font-size: 1rem; line-height: 1.5rem; }
+        .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+        .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+        .text-2xl { font-size: 1.5rem; line-height: 2rem; }
+        .text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
+
+        .font-medium { font-weight: 500; }
+        .font-semibold { font-weight: 600; }
+        .font-bold { font-weight: 700; }
+        .font-extrabold { font-weight: 800; }
+        .font-black { font-weight: 900; }
+        .uppercase { text-transform: uppercase; }
+        .tracking-tight { letter-spacing: -0.025em; }
+        .tracking-wide { letter-spacing: 0.025em; }
+        .tracking-wider { letter-spacing: 0.05em; }
+        .leading-none { line-height: 1; }
+        .leading-tight { line-height: 1.25; }
+        .leading-relaxed { line-height: 1.625; }
+        .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .whitespace-nowrap { white-space: nowrap; }
+        .line-through { text-decoration-line: line-through; }
+        .decoration-2 { text-decoration-thickness: 2px; }
+        .decoration-\[\#6b7280\] { text-decoration-color: #6b7280; }
+
+        .opacity-45 { opacity: 0.45; }
+        .opacity-80 { opacity: 0.8; }
+        .opacity-85 { opacity: 0.85; }
+        .opacity-90 { opacity: 0.9; }
+
+        .rounded { border-radius: 0.25rem; }
+        .rounded-xl { border-radius: 0.75rem; }
+        .rounded-2xl { border-radius: 1rem; }
+        .rounded-3xl { border-radius: 1.5rem; }
+        .rounded-full { border-radius: 9999px; }
+
+        .border { border-width: 1px; border-style: solid; }
+        .border-2 { border-width: 2px; border-style: solid; }
+        .border-t { border-top-width: 1px; border-top-style: solid; }
+        .border-b { border-bottom-width: 1px; border-bottom-style: solid; }
+
+        .border-black\/10 { border-color: rgba(0, 0, 0, 0.1); }
+        .border-black\/15 { border-color: rgba(0, 0, 0, 0.15); }
+        .border-\[\#c9a36f\]\/40 { border-color: rgba(201, 163, 111, 0.4); }
+        .border-\[\#d4b483\] { border-color: #d4b483; }
+        .border-\[\#d6b681\] { border-color: #d6b681; }
+        .border-\[\#d9be92\] { border-color: #d9be92; }
+        .border-\[\#dfc59c\] { border-color: #dfc59c; }
+        .border-\[\#e3c384\] { border-color: #e3c384; }
+        .border-\[\#e3cba5\] { border-color: #e3cba5; }
+        .border-amber-300 { border-color: #fcd34d; }
+        .border-amber-400 { border-color: #fbbf24; }
+        .border-cyan-300 { border-color: #67e8f9; }
+        .border-emerald-200 { border-color: #a7f3d0; }
+        .border-orange-300 { border-color: #fdba74; }
+        .border-purple-300 { border-color: #d8b4fe; }
+
+        .bg-transparent { background-color: transparent; }
+        .bg-white { background-color: #ffffff; }
+        .bg-white\/75 { background-color: rgba(255, 255, 255, 0.75); }
+        .bg-white\/85 { background-color: rgba(255, 255, 255, 0.85); }
+        .bg-black\/55 { background-color: rgba(0, 0, 0, 0.55); }
+        .bg-black\/60 { background-color: rgba(0, 0, 0, 0.6); }
+        .bg-amber-100 { background-color: #fef3c7; }
+        .bg-amber-100\/95 { background-color: rgba(254, 243, 199, 0.95); }
+        .bg-cyan-100 { background-color: #cffafe; }
+        .bg-emerald-50 { background-color: #ecfdf5; }
+        .bg-orange-100 { background-color: #ffedd5; }
+        .bg-orange-600 { background-color: #ea580c; }
+        .bg-purple-100 { background-color: #f3e8ff; }
+        .bg-rose-100 { background-color: #ffe4e6; }
+        .bg-slate-600 { background-color: #475569; }
+        .bg-\[\#1e293b\] { background-color: #1e293b; }
+        .bg-\[\#2c1e12\]\/92 { background-color: rgba(44, 30, 18, 0.92); }
+        .bg-\[\#6b7280\] { background-color: #6b7280; }
+        .bg-\[\#6d431d\] { background-color: #6d431d; }
+        .bg-\[\#cbb593\] { background-color: #cbb593; }
+        .bg-\[\#e8d6b8\] { background-color: #e8d6b8; }
+        .bg-\[\#f0dec0\] { background-color: #f0dec0; }
+        .bg-\[\#f1e1c4\] { background-color: #f1e1c4; }
+        .bg-\[\#f4e7ce\]\/75 { background-color: rgba(244, 231, 206, 0.75); }
+        .bg-\[\#fdf6e7\]\/90 { background-color: rgba(253, 246, 231, 0.9); }
+        .bg-\[\#fff5db\] { background-color: #fff5db; }
+        .bg-\[\#fffaf0\] { background-color: #fffaf0; }
+
+        .text-white { color: #ffffff; }
+        .text-\[\#2c1e12\] { color: #2c1e12; }
+        .text-\[\#332011\] { color: #332011; }
+        .text-\[\#334155\] { color: #334155; }
+        .text-\[\#4a3119\] { color: #4a3119; }
+        .text-\[\#5c4026\] { color: #5c4026; }
+        .text-\[\#5e4124\] { color: #5e4124; }
+        .text-\[\#6b461f\] { color: #6b461f; }
+        .text-\[\#6e4f32\] { color: #6e4f32; }
+        .text-\[\#7b5d40\] { color: #7b5d40; }
+        .text-\[\#8a5710\] { color: #8a5710; }
+        .text-\[\#9b8061\] { color: #9b8061; }
+        .text-\[\#fffaf0\] { color: #fffaf0; }
+        .text-amber-800 { color: #92400e; }
+        .text-amber-900 { color: #78350f; }
+        .text-cyan-800 { color: #155e75; }
+        .text-emerald-700 { color: #047857; }
+        .text-orange-800 { color: #9a3412; }
+        .text-purple-800 { color: #6b21a8; }
+        .text-rose-600 { color: #e11d48; }
+        .text-rose-700 { color: #be123c; }
+        .placeholder-\[\#b2997e\]::placeholder { color: #b2997e; }
+
+        .shadow-sm { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.06); }
+        .shadow-inner { box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.08); }
+        .shadow-xl { box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.14), 0 8px 10px -6px rgba(0, 0, 0, 0.12); }
+        .shadow-2xl { box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.28); }
+        .backdrop-blur-\[2px\] { -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+        .backdrop-blur-\[3px\] { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+
+        .transition { transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease; }
+        .transition-all { transition: all 0.15s ease; }
+        .cursor-pointer { cursor: pointer; }
+        .cursor-default { cursor: default; }
+        .cursor-not-allowed { cursor: not-allowed; }
+        .hover\:bg-amber-50:hover { background-color: #fffbeb; }
+        .hover\:scale-105:hover { transform: scale(1.05); }
+        .hover\:scale-\[1\.03\]:hover { transform: scale(1.03); }
+        .focus\:outline-none:focus { outline: none; }
+
+        @media (min-width: 640px) {
+            .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .sm\:w-5 { width: 1.25rem; }
+            .sm\:h-5 { height: 1.25rem; }
+            .sm\:gap-3 { gap: 0.75rem; }
+            .sm\:gap-4 { gap: 1rem; }
+            .sm\:p-3\.5 { padding: 0.875rem; }
+            .sm\:p-5 { padding: 1.25rem; }
+            .sm\:p-6 { padding: 1.5rem; }
+            .sm\:p-7 { padding: 1.75rem; }
+            .sm\:p-8 { padding: 2rem; }
+            .sm\:px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
+            .sm\:px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+            .sm\:py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+            .sm\:py-6 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
+            .sm\:text-\[11px\] { font-size: 11px; line-height: 1.45; }
+            .sm\:text-xs { font-size: 0.75rem; line-height: 1rem; }
+            .sm\:text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+            .sm\:text-base { font-size: 1rem; line-height: 1.5rem; }
+            .sm\:text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+            .sm\:text-2xl { font-size: 1.5rem; line-height: 2rem; }
+        }
+
+        /* 노치·전체 화면 안전 여백 및 가로모드 자동 맞춤 */
+        body {
+            padding-top: max(1rem, env(safe-area-inset-top));
+            padding-right: max(0.75rem, env(safe-area-inset-right));
+            padding-bottom: max(1rem, env(safe-area-inset-bottom));
+            padding-left: max(0.75rem, env(safe-area-inset-left));
+        }
+        @media (orientation: landscape) and (min-width: 768px) {
+            body.is-fullscreen #gameScreen {
+                gap: 0.5rem;
+            }
+            body.is-fullscreen .board-frame {
+                max-width: clamp(280px, calc(100dvh - 245px), 620px);
+            }
+        }
+
+        /* =====================================================================
+         * 카드 & 입체 버튼 스타일
+         * ===================================================================== */
+        .wood-panel {
+            background: linear-gradient(180deg, rgba(255, 250, 240, 0.96) 0%, rgba(249, 238, 217, 0.95) 100%);
+            border: 1.5px solid #d4b483;
+            box-shadow: 0 18px 40px rgba(74, 46, 18, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        }
+
+        .board-frame {
+            background: linear-gradient(145deg, #8b5c2e 0%, #5e3b1b 100%);
+            box-shadow:
+                0 18px 36px rgba(58, 34, 12, 0.36),
+                0 4px 10px rgba(58, 34, 12, 0.25),
+                inset 0 2px 3px rgba(255, 224, 178, 0.25),
+                inset 0 -3px 6px rgba(30, 16, 4, 0.45);
+        }
+
+        #boardCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 10px;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .primary-btn {
+            background: linear-gradient(180deg, #9a6431 0%, #6d431d 100%);
+            color: #fffaf0;
+            border: 1px solid #593514;
+            box-shadow: 0 6px 14px rgba(84, 49, 17, 0.28), inset 0 1px 0 rgba(255, 234, 204, 0.38);
+            transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+        }
+        .primary-btn:hover:not(:disabled) {
+            filter: brightness(1.06);
+            transform: translateY(-1px);
+            box-shadow: 0 8px 18px rgba(84, 49, 17, 0.32), inset 0 1px 0 rgba(255, 234, 204, 0.45);
+        }
+        .primary-btn:active:not(:disabled) {
+            transform: translateY(1px);
+            box-shadow: 0 2px 6px rgba(84, 49, 17, 0.28);
+        }
+        .primary-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .ghost-btn {
+            background: linear-gradient(180deg, #fffbf2 0%, #f2e4ca 100%);
+            color: #4a3119;
+            border: 1px solid #cfb082;
+            box-shadow: 0 3px 8px rgba(90, 58, 24, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+            transition: transform 0.12s ease, background 0.12s ease, opacity 0.12s ease;
+        }
+        .ghost-btn:hover:not(:disabled) {
+            background: linear-gradient(180deg, #ffffff 0%, #f7ecd6 100%);
+            transform: translateY(-1px);
+        }
+        .ghost-btn:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+        .ghost-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .mode-btn-active {
+            background: linear-gradient(180deg, #6d431d 0%, #4e2f13 100%);
+            color: #fffaf0;
+            border-color: #4a2c12;
+            box-shadow: 0 6px 14px rgba(74, 44, 18, 0.28);
+        }
+
+        /* 흑/백 미니 바둑돌 아이콘 */
+        .stone-icon-black {
+            background: radial-gradient(circle at 32% 30%, #666666 0%, #1c1c1c 58%, #050505 100%);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+        }
+        .stone-icon-white {
+            background: radial-gradient(circle at 32% 28%, #ffffff 0%, #f0ece3 65%, #cfc5b4 100%);
+            border: 1px solid #b8ab96;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.22);
+        }
+
+        /* 활성 턴 플레이어 카드 강조 */
+        .turn-card-active {
+            border-color: #c27824 !important;
+            box-shadow: 0 0 0 3px rgba(194, 120, 36, 0.22), 0 8px 18px rgba(84, 49, 17, 0.14) !important;
+            background: linear-gradient(180deg, #fffdf8 0%, #f8ebd3 100%) !important;
+        }
+
+        /* =====================================================================
+         * 증강 등급별 카드 & 배지 스타일 (실버 / 골드 / 프리즘)
+         * ===================================================================== */
+        .aug-tier-silver {
+            background: linear-gradient(145deg, #ffffff 0%, #e2e8f0 100%);
+            border: 1.5px solid #64748b;
+            color: #0f172a;
+            box-shadow: 0 6px 16px rgba(51, 65, 85, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+        }
+        .aug-badge-silver {
+            background: linear-gradient(90deg, #64748b 0%, #475569 100%);
+            color: #f8fafc;
+        }
+
+        .aug-tier-gold {
+            background: linear-gradient(145deg, #fffbeb 0%, #fde68a 60%, #fbbf24 100%);
+            border: 1.5px solid #b45309;
+            color: #451a03;
+            box-shadow: 0 8px 20px rgba(217, 119, 6, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+        }
+        .aug-badge-gold {
+            background: linear-gradient(90deg, #d97706 0%, #b45309 100%);
+            color: #fffbeb;
+        }
+
+        .aug-tier-prism {
+            background: linear-gradient(135deg, #fdf2f8 0%, #e0e7ff 45%, #cffafe 100%);
+            border: 1.5px solid #8b5cf6;
+            color: #2e1065;
+            box-shadow: 0 10px 24px rgba(124, 58, 237, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+        }
+        .aug-badge-prism {
+            background: linear-gradient(90deg, #ec4899 0%, #8b5cf6 50%, #06b6d4 100%);
+            color: #ffffff;
+        }
+
+        .aug-card-btn {
+            transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+        }
+        .aug-card-btn:hover {
+            transform: translateY(-4px);
+            filter: brightness(1.03);
+        }
+        .aug-card-btn:active {
+            transform: translateY(0px) scale(0.99);
+        }
+
+        /* 증강 칩 상태별 스타일 (사용 가능 / 장착·선택 / 보유 대기 / 사용 완료) */
+        @keyframes activeChipPulse {
+            0%, 100% { box-shadow: 0 0 0 2.5px #ea580c, 0 0 10px rgba(234, 88, 12, 0.45); }
+            50% { box-shadow: 0 0 0 3.5px #f59e0b, 0 0 18px rgba(245, 158, 11, 0.72); }
+        }
+        .aug-chip-active {
+            transform: translateY(-1px);
+            animation: activeChipPulse 1.3s ease-in-out infinite;
+        }
+        .aug-chip-usable {
+            box-shadow: 0 3px 10px rgba(44, 30, 18, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+        }
+        .aug-chip-waiting {
+            opacity: 0.9;
+        }
+        .aug-chip-used {
+            background: #e5e7eb !important;
+            border: 1.5px dashed #9ca3af !important;
+            color: #6b7280 !important;
+            box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08) !important;
+            filter: grayscale(1);
+            opacity: 0.85;
+        }
+        .aug-status-pill {
+            font-size: 9px;
+            line-height: 1.15;
+            font-weight: 900;
+            padding: 1px 5px;
+            border-radius: 9999px;
+            letter-spacing: -0.02em;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        /* =====================================================================
+         * 모달, 폭발, 방어 펄스, 생존 확률 바 애니메이션
+         * ===================================================================== */
+        @keyframes modalPop {
+            0% { opacity: 0; transform: scale(0.92) translateY(10px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .modal-pop {
+            animation: modalPop 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes blastRing {
+            0% { transform: translate(-50%, -50%) scale(0.2); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(1.65); opacity: 0; }
+        }
+        .blast-ring {
+            position: absolute;
+            border-radius: 9999px;
+            border: 4px solid rgba(234, 88, 12, 0.85);
+            background: radial-gradient(circle, rgba(251, 146, 60, 0.45) 0%, rgba(234, 88, 12, 0) 70%);
+            animation: blastRing 0.48s ease-out forwards;
+            pointer-events: none;
+        }
+
+        @keyframes defenseRing {
+            0% { transform: translate(-50%, -50%) scale(0.35); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(1.9); opacity: 0; }
+        }
+        .defense-ring {
+            position: absolute;
+            border-radius: 9999px;
+            border: 4px solid rgba(14, 165, 233, 0.95);
+            background: radial-gradient(circle, rgba(56, 189, 248, 0.42) 0%, rgba(14, 165, 233, 0) 72%);
+            animation: defenseRing 0.72s ease-out forwards;
+            pointer-events: none;
+        }
+
+        @keyframes toastSlide {
+            0% { opacity: 0; transform: translate(-50%, -10px); }
+            15% { opacity: 1; transform: translate(-50%, 0); }
+            85% { opacity: 1; transform: translate(-50%, 0); }
+            100% { opacity: 0; transform: translate(-50%, -8px); }
+        }
+        .toast-anim {
+            animation: toastSlide 2.1s ease forwards;
+        }
+
+        .survival-bar-track {
+            position: relative;
+            height: 18px;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, #475569 0%, #334155 100%);
+            overflow: hidden;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35);
+        }
+        .survival-safe-zone {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            background: linear-gradient(90deg, #10b981 0%, #34d399 100%);
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.6);
+        }
+        .survival-needle {
+            position: absolute;
+            top: -3px;
+            bottom: -3px;
+            width: 5px;
+            margin-left: -2.5px;
+            border-radius: 9999px;
+            background: #ffffff;
+            border: 1.5px solid #0f172a;
+            box-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+            left: 0%;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center px-3 py-4 sm:px-6 sm:py-6">
+
+    <!-- 상단 중앙 알림 토스트 -->
+    <div id="toastBanner" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[60] pointer-events-none px-4 py-2 rounded-full bg-[#2c1e12]/92 text-[#fffaf0] text-xs sm:text-sm font-bold shadow-xl border border-[#c9a36f]/40 whitespace-nowrap"></div>
+
+    <!-- ===================== 1. 시작 설정 화면 ===================== -->
+    <section id="setupScreen" class="w-full max-w-md wood-panel rounded-3xl p-6 sm:p-8 modal-pop">
+        <div class="text-center mb-6">
+            <div class="inline-flex items-center justify-center gap-2 mb-3">
+                <span class="w-6 h-6 rounded-full stone-icon-black inline-block"></span>
+                <span class="w-6 h-6 rounded-full stone-icon-white inline-block"></span>
+            </div>
+            <h1 class="text-3xl font-black tracking-tight text-[#332011]">증강 오목</h1>
+            <p class="text-sm text-[#7b5d40] mt-1">15×15 바둑판 · 증강 &amp; 위기 탈출 생존 대결</p>
+        </div>
+
+        <!-- 대전 모드 선택 -->
+        <div class="mb-5">
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-[#7b5d40] mb-2">대전 모드</label>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button id="modeLocalBtn" type="button" class="mode-btn-active py-3 rounded-2xl border border-[#d4b483] text-sm font-bold transition">
+                    2인 로컬 대전
+                </button>
+                <button id="modeAiBtn" type="button" class="ghost-btn py-3 rounded-2xl text-sm font-bold">
+                    AI 대전
+                </button>
+            </div>
+        </div>
+
+        <!-- 2인 로컬 대전 닉네임 입력 -->
+        <div id="localSetupBox" class="space-y-3 mb-5">
+            <div class="flex items-center gap-2.5 bg-white/75 border border-[#dfc59c] rounded-2xl px-3.5 py-2.5">
+                <span class="w-5 h-5 rounded-full stone-icon-black shrink-0"></span>
+                <div class="flex-1 min-w-0">
+                    <span class="block text-[11px] font-bold text-[#7b5d40]">흑돌 (선공)</span>
+                    <input id="localBlackInput" type="text" maxlength="12" placeholder="흑돌 플레이어"
+                        class="w-full bg-transparent text-sm font-bold text-[#2c1e12] placeholder-[#b2997e] focus:outline-none" />
+                </div>
+            </div>
+
+            <div class="flex justify-center -my-1">
+                <button id="swapNamesBtn" type="button" class="ghost-btn px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1">
+                    ↕ 흑·백 바꾸기
+                </button>
+            </div>
+
+            <div class="flex items-center gap-2.5 bg-white/75 border border-[#dfc59c] rounded-2xl px-3.5 py-2.5">
+                <span class="w-5 h-5 rounded-full stone-icon-white shrink-0"></span>
+                <div class="flex-1 min-w-0">
+                    <span class="block text-[11px] font-bold text-[#7b5d40]">백돌 (후공)</span>
+                    <input id="localWhiteInput" type="text" maxlength="12" placeholder="백돌 플레이어"
+                        class="w-full bg-transparent text-sm font-bold text-[#2c1e12] placeholder-[#b2997e] focus:outline-none" />
+                </div>
+            </div>
+        </div>
+
+        <!-- AI 대전 설정 -->
+        <div id="aiSetupBox" class="hidden space-y-4 mb-5">
+            <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-[#7b5d40] mb-2">내 돌 선택</label>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button id="pickBlackBtn" type="button" class="mode-btn-active py-2.5 rounded-2xl border border-[#d4b483] text-sm font-bold flex items-center justify-center gap-2">
+                        <span class="w-4 h-4 rounded-full stone-icon-black inline-block"></span>
+                        흑돌 (선공)
+                    </button>
+                    <button id="pickWhiteBtn" type="button" class="ghost-btn py-2.5 rounded-2xl text-sm font-bold flex items-center justify-center gap-2">
+                        <span class="w-4 h-4 rounded-full stone-icon-white inline-block"></span>
+                        백돌 (후공)
+                    </button>
+                </div>
+            </div>
+            <div class="flex items-center gap-2.5 bg-white/75 border border-[#dfc59c] rounded-2xl px-3.5 py-2.5">
+                <span id="aiMyStoneIcon" class="w-5 h-5 rounded-full stone-icon-black shrink-0"></span>
+                <div class="flex-1 min-w-0">
+                    <span class="block text-[11px] font-bold text-[#7b5d40]">내 닉네임</span>
+                    <input id="aiPlayerInput" type="text" maxlength="12" placeholder="플레이어"
+                        class="w-full bg-transparent text-sm font-bold text-[#2c1e12] placeholder-[#b2997e] focus:outline-none" />
+                </div>
+            </div>
+        </div>
+
+        <!-- 효과음 설정 & 전체 화면·오프라인 앱 버튼 -->
+        <div class="flex items-center justify-between bg-[#f4e7ce]/75 border border-[#dfc59c] rounded-2xl px-4 py-2.5 mb-3 text-xs font-bold text-[#5c4026]">
+            <span>🔊 효과음</span>
+            <button id="setupSoundToggle" type="button" class="px-3 py-1 rounded-full bg-[#6d431d] text-[#fffaf0] text-xs font-bold transition">
+                켜짐
+            </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 mb-5">
+            <button id="setupFullscreenBtn" type="button" class="ghost-btn py-2.5 px-3 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5">
+                ⛶ 전체 화면
+            </button>
+            <button id="setupOfflineBtn" type="button" class="ghost-btn py-2.5 px-3 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5">
+                📲 오프라인 앱
+            </button>
+        </div>
+
+        <div class="flex gap-2.5">
+            <button id="setupGuideBtn" type="button" class="ghost-btn px-4 py-3.5 rounded-2xl text-sm font-extrabold shrink-0">
+                📖 도감
+            </button>
+            <button id="startGameBtn" type="button" class="flex-1 py-3.5 rounded-2xl primary-btn text-base font-extrabold tracking-wide">
+                대국 시작
+            </button>
+        </div>
+    </section>
+
+    <!-- ===================== 2. 메인 게임 화면 ===================== -->
+    <main id="gameScreen" class="hidden w-full max-w-5xl flex flex-col items-center gap-3 sm:gap-4">
+        <!-- 상단 상태 바 -->
+        <header class="w-full max-w-[680px] wood-panel rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <span id="turnStoneDot" class="w-4 h-4 sm:w-5 sm:h-5 rounded-full stone-icon-black shrink-0"></span>
+                <span id="turnStatusText" class="text-sm sm:text-base font-black text-[#2c1e12] truncate">흑돌 차례</span>
+            </div>
+
+            <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-[#6e4f32]">
+                <span id="moveCountBadge" class="px-2.5 py-1 rounded-full bg-[#f1e1c4] border border-[#d9be92]">0수</span>
+                <span id="nextAugBadge" class="px-2.5 py-1 rounded-full bg-[#fff5db] border border-[#e3c384] text-[#8a5710]">다음 증강 10수</span>
+            </div>
+        </header>
+
+        <!-- 플레이어 카드 영역 -->
+        <section class="w-full max-w-[680px] grid grid-cols-2 gap-2.5 sm:gap-3">
+            <!-- 흑돌 카드 -->
+            <div id="blackCard" class="wood-panel rounded-2xl p-2.5 sm:p-3.5 transition-all">
+                <div class="flex items-center gap-2 mb-1.5 min-w-0">
+                    <span class="w-4 h-4 rounded-full stone-icon-black shrink-0"></span>
+                    <span id="blackPlayerName" class="text-xs sm:text-sm font-black text-[#2c1e12] truncate flex-1">흑돌 플레이어</span>
+                    <span id="blackRoleBadge" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#e8d6b8] text-[#5e4124]">AI</span>
+                </div>
+                <div id="blackBuffRow" class="flex flex-wrap gap-1 mb-1 empty:hidden"></div>
+                <div id="blackAugChips" class="flex flex-wrap gap-1.5 min-h-[26px]"></div>
+            </div>
+
+            <!-- 백돌 카드 -->
+            <div id="whiteCard" class="wood-panel rounded-2xl p-2.5 sm:p-3.5 transition-all">
+                <div class="flex items-center gap-2 mb-1.5 min-w-0">
+                    <span class="w-4 h-4 rounded-full stone-icon-white shrink-0"></span>
+                    <span id="whitePlayerName" class="text-xs sm:text-sm font-black text-[#2c1e12] truncate flex-1">백돌 플레이어</span>
+                    <span id="whiteRoleBadge" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#e8d6b8] text-[#5e4124]">AI</span>
+                </div>
+                <div id="whiteBuffRow" class="flex flex-wrap gap-1 mb-1 empty:hidden"></div>
+                <div id="whiteAugChips" class="flex flex-wrap gap-1.5 min-h-[26px]"></div>
+            </div>
+        </section>
+
+        <!-- 활성 증강 안내 바 -->
+        <div id="augmentPromptBar" class="hidden w-full max-w-[680px] bg-amber-100/95 border border-amber-400 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3 shadow-sm">
+            <span id="augmentPromptText" class="text-xs sm:text-sm font-extrabold text-amber-900">증강 대상을 선택하세요.</span>
+            <button id="cancelAugBtn" type="button" class="px-3 py-1 rounded-xl bg-white border border-amber-400 text-xs font-bold text-amber-900 hover:bg-amber-50 shrink-0">
+                취소
+            </button>
+        </div>
+
+        <!-- 바둑판 컨테이너 -->
+        <div class="w-full max-w-[560px] board-frame rounded-2xl p-2.5 sm:p-3.5">
+            <div id="boardContainer" class="relative w-full aspect-square rounded-xl overflow-hidden">
+                <canvas id="boardCanvas"></canvas>
+                <!-- 폭발 링 / 방어막 펄스 오버레이 -->
+                <div id="effectOverlay" class="absolute inset-0 pointer-events-none overflow-hidden rounded-xl"></div>
+            </div>
+        </div>
+
+        <!-- 바둑판 외부 하단 컨트롤 버튼 행 -->
+        <footer class="w-full max-w-[560px] flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-1">
+            <button id="undoBtn" type="button" class="ghost-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold min-w-[92px]">
+                ↩ 무르기
+            </button>
+            <button id="guideBtn" type="button" class="ghost-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold min-w-[96px]">
+                📖 능력 도감
+            </button>
+            <button id="soundToggleBtn" type="button" class="ghost-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold min-w-[96px]">
+                🔊 소리 켜짐
+            </button>
+            <button id="fullscreenBtn" type="button" class="ghost-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold min-w-[96px]">
+                ⛶ 전체 화면
+            </button>
+            <button id="offlineBtn" type="button" class="ghost-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold min-w-[96px]">
+                📲 앱 저장
+            </button>
+            <button id="restartBtn" type="button" class="ghost-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold min-w-[96px]">
+                ↻ 다시 시작
+            </button>
+            <button id="setupBtn" type="button" class="ghost-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold min-w-[96px]">
+                ⚙ 설정
+            </button>
+        </footer>
+    </main>
+
+    <!-- ===================== 3. 승리 / 무승부 모달 ===================== -->
+    <div id="victoryModal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-black/55 backdrop-blur-[2px] p-4">
+        <div class="w-full max-w-sm wood-panel rounded-3xl p-6 sm:p-7 text-center modal-pop">
+            <div id="victoryBadge" class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-amber-100 border-2 border-amber-300 text-3xl mb-3 shadow-inner">
+                🏆
+            </div>
+            <h2 id="victoryTitle" class="text-2xl font-black text-[#2c1e12] mb-1">승리!</h2>
+            <p id="victorySubtitle" class="text-sm font-semibold text-[#7b5d40] mb-5">멋진 5목을 완성했습니다.</p>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button id="modalRestartBtn" type="button" class="py-3 rounded-2xl primary-btn text-sm font-bold">
+                    다시 대국
+                </button>
+                <button id="modalSetupBtn" type="button" class="py-3 rounded-2xl ghost-btn text-sm font-bold">
+                    설정으로
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== 4. 증강 선택 모달 ===================== -->
+    <div id="augmentModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-[3px] p-4">
+        <div class="w-full max-w-2xl wood-panel rounded-3xl p-5 sm:p-6 modal-pop">
+            <div class="text-center mb-4">
+                <div id="augmentRoundBadge" class="inline-flex items-center px-3 py-1 rounded-full bg-[#f0dec0] border border-[#d6b681] text-xs font-extrabold text-[#6b461f] mb-2">
+                    1라운드 증강 선택
+                </div>
+                <h2 class="text-xl sm:text-2xl font-black text-[#2c1e12] flex items-center justify-center gap-2">
+                    <span id="augmentPlayerDot" class="w-4 h-4 rounded-full stone-icon-black inline-block"></span>
+                    <span id="augmentPlayerTitle">플레이어님의 증강 선택</span>
+                </h2>
+                <p class="text-xs sm:text-sm text-[#7b5d40] mt-1">세 가지 증강 중 하나를 선택해 대국에 활용하세요.</p>
+            </div>
+            <div id="augmentChoicesGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+        </div>
+    </div>
+
+    <!-- ===================== 5. 패배 위기 생존 판정 모달 ===================== -->
+    <div id="survivalModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-[3px] p-4">
+        <div class="w-full max-w-sm bg-[#fffaf0] border-2 border-[#d4b483] rounded-3xl shadow-2xl p-6 text-center modal-pop">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-100 text-rose-700 text-xs font-extrabold mb-3">
+                ⚠️ 패배 위기 · 최후의 저항
+            </div>
+            <h2 class="text-xl sm:text-2xl font-black text-[#2c1e12] flex items-center justify-center gap-2 mb-4">
+                <span id="survivalPlayerDot" class="w-4 h-4 rounded-full stone-icon-black inline-block"></span>
+                <span id="survivalPlayerTitle">플레이어님의 생존 판정</span>
+            </h2>
+
+            <div id="survivalTierCard" class="aug-tier-silver rounded-2xl p-4 sm:p-5 mb-4 text-left">
+                <div class="flex items-center justify-between mb-2">
+                    <span id="survivalTierBadge" class="text-[11px] font-black px-2.5 py-0.5 rounded-full aug-badge-silver">실버</span>
+                    <span id="survivalTierIcon" class="text-2xl leading-none">🛡️</span>
+                </div>
+                <div class="flex items-baseline justify-between gap-2 mb-1">
+                    <span class="text-sm font-bold opacity-85">생존 확률</span>
+                    <span id="survivalChanceText" class="text-3xl font-black tracking-tight">30%</span>
+                </div>
+                <p class="text-xs opacity-80 leading-relaxed">
+                    성공 시 상대의 4목·승리 라인이 방어막으로 차단되고 대결이 이어집니다.
+                </p>
+            </div>
+
+            <!-- 확률 룰렛 바 -->
+            <div class="mb-3">
+                <div class="survival-bar-track w-full">
+                    <div id="survivalSafeZone" class="survival-safe-zone" style="width: 30%;"></div>
+                    <div id="survivalNeedle" class="survival-needle"></div>
+                </div>
+                <div class="flex justify-between text-[11px] font-bold text-[#7b5d40] mt-1 px-0.5">
+                    <span class="text-emerald-700">생존 성공 구간</span>
+                    <span>실패 구간</span>
+                </div>
+            </div>
+
+            <p id="survivalResultText" class="min-h-[24px] text-sm font-extrabold text-[#5c4026] mb-4">
+                버튼을 눌러 생존 확률에 도전하세요!
+            </p>
+
+            <button id="survivalActionBtn" type="button"
+                class="w-full py-3.5 rounded-2xl primary-btn text-sm sm:text-base font-bold tracking-wide">
+                생존 시도!
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================== 6. 증강 능력 도감 모달 ===================== -->
+    <div id="guideModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-[3px] p-3 sm:p-5">
+        <div class="w-full max-w-2xl max-h-[88vh] wood-panel rounded-3xl flex flex-col overflow-hidden modal-pop">
+            <div class="px-5 py-4 border-b border-[#e3cba5] flex items-center justify-between gap-3 shrink-0 bg-[#fdf6e7]/90">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-black text-[#2c1e12]">📖 증강 능력 도감</h2>
+                    <p class="text-[11px] sm:text-xs font-semibold text-[#7b5d40] mt-0.5">0수 · 10수 · 20수 선택 · 각 증강은 1회용입니다.</p>
+                </div>
+                <button id="closeGuideBtn" type="button" class="ghost-btn px-3.5 py-1.5 rounded-xl text-xs font-extrabold shrink-0">
+                    닫기 ✕
+                </button>
+            </div>
+            <div class="p-4 sm:p-5 overflow-y-auto space-y-5">
+                <div class="bg-[#fdf6e7]/90 border border-[#e3cba5] rounded-2xl p-3.5 text-[11px] sm:text-xs text-[#5c4026] leading-relaxed space-y-1">
+                    <div>• <strong>액티브 / 즉시 발동</strong>: 본인 차례에 증강 칩을 눌러 사용하며 <strong>턴을 소모하지 않습니다.</strong></div>
+                    <div>• <strong>장착형</strong>: 칩을 눌러 장착(다시 누르면 취소)한 뒤 돌을 놓을 때 효과가 발동됩니다.</div>
+                    <div>• <strong>방어막 면역</strong>: 파란 방어막 돌은 밀치기·재배치·교환·반전·폭탄·덮어쓰기·대반전의 영향을 받지 않습니다.</div>
+                    <div>• <strong>최후의 저항</strong>: 패배 직전 보유 최고 등급에 따라 <strong>실버 30% · 골드 40% · 프리즘 50%</strong> 생존 판정이 발동합니다.</div>
+                </div>
+                <div id="guideContent" class="space-y-5"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== 7. 오프라인 앱 저장 & 전체 화면 안내 모달 ===================== -->
+    <div id="offlineAppModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-[3px] p-3 sm:p-5">
+        <div class="w-full max-w-lg max-h-[88vh] wood-panel rounded-3xl flex flex-col overflow-hidden modal-pop">
+            <div class="px-5 py-4 border-b border-[#e3cba5] flex items-center justify-between gap-3 shrink-0 bg-[#fdf6e7]/90">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-black text-[#2c1e12]">📲 오프라인 앱 &amp; 전체 화면</h2>
+                    <p class="text-[11px] sm:text-xs font-semibold text-[#7b5d40] mt-0.5">외부 통신 없이 단일 파일로 비행기 모드에서도 실행됩니다.</p>
+                </div>
+                <button id="closeOfflineBtn" type="button" class="ghost-btn px-3.5 py-1.5 rounded-xl text-xs font-extrabold shrink-0">
+                    닫기 ✕
+                </button>
+            </div>
+            <div class="p-4 sm:p-5 overflow-y-auto space-y-4">
+                <button id="downloadOfflineBtn" type="button" class="w-full py-3.5 rounded-2xl primary-btn text-sm sm:text-base font-extrabold tracking-wide">
+                    💾 증강오목_오프라인.html 다운로드
+                </button>
+
+                <div class="bg-[#fdf6e7]/90 border border-[#e3cba5] rounded-2xl p-3.5 text-xs text-[#5c4026] leading-relaxed space-y-2">
+                    <div class="font-black text-[#332011] text-sm mb-1">기기별 전체 화면 앱처럼 쓰는 법</div>
+                    <p><strong>• PC (Windows / Mac)</strong>: 저장한 HTML 파일을 더블 클릭해 연 뒤 <strong>F11</strong> 키 또는 게임 안의 <strong>⛶ 전체 화면</strong> 버튼을 누르세요.</p>
+                    <p><strong>• Android (갤럭시 등)</strong>: 저장한 HTML 파일을 <strong>Chrome / 삼성 인터넷</strong>으로 열고 <strong>⛶ 전체 화면</strong> 버튼을 누르세요. 아이콘 앱처럼 홈 화면에 고정하려면 무료 HTTPS 주소(GitHub Pages 등)에 1회 올려 <em>홈 화면에 추가</em>를 누르면 됩니다.</p>
+                    <p><strong>• iPhone / iPad</strong>: 저장한 HTML 파일을 <strong>파일(Files)</strong> 앱으로 열어 바로 플레이할 수 있으며, 무료 HTTPS 주소로 올린 뒤 <strong>Safari → 공유 → 홈 화면에 추가</strong>하면 진짜 앱처럼 전체 화면 실행됩니다.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =====================================================================
+         * 상수 정의
+         * ===================================================================== */
+        const BOARD_SIZE = 15;
+        const EMPTY = 0;
+        const BLACK = 1;
+        const WHITE = 2;
+        const ROCK = 3;
+
+        const DIRECTIONS = [
+            [0, 1],
+            [1, 0],
+            [1, 1],
+            [1, -1]
+        ];
+
+        const STAR_POINTS = [
+            [3, 3],
+            [3, 11],
+            [7, 7],
+            [11, 3],
+            [11, 11]
+        ];
+
+        const DRAFT_THRESHOLDS = [0, 10, 20];
+
+        /* =====================================================================
+         * 증강 카드 카탈로그 (실버 4 / 골드 5 / 프리즘 3)
+         * ===================================================================== */
+        const AUGMENT_POOL = [
+            // 실버
+            {
+                id: 'push', tier: 'silver', icon: '💨', name: '돌 밀치기', kind: 'active', usage: '액티브 · 턴 유지',
+                desc: '상대 돌 1개를 상하좌우 빈 칸으로 1칸 밀어냅니다.',
+                detail: '방어막이 없고 상하좌우에 빈 칸이 있는 상대 돌만 선택할 수 있습니다. 상대의 3·4목 연결을 끊는 데 효과적이며 사용 후 정상 착수도 이어집니다.'
+            },
+            {
+                id: 'rock', tier: 'silver', icon: '🪨', name: '바위 설치', kind: 'active', usage: '액티브 · 턴 유지',
+                desc: '빈 칸 하나에 누구도 둘 수 없는 바위를 설치합니다.',
+                detail: '바위는 흑·백 어느 쪽도 둘 수 없고 폭탄·반전·밀치기·교환에 영향을 받지 않습니다. 상대의 핵심 길목을 영구적으로 막을 때 유용합니다.'
+            },
+            {
+                id: 'shield', tier: 'silver', icon: '🛡️', name: '절대 방어', kind: 'active', usage: '액티브 · 턴 유지',
+                desc: '내 돌 1개에 방어막을 씌워 이동·반전·파괴를 막습니다.',
+                detail: '이미 방어막이 없는 내 돌 1개를 지정합니다. 파란 테두리가 생긴 돌은 밀치기, 재배치, 위치 교환, 색깔 반전, 폭탄, 덮어쓰기, 흑백 대반전에 모두 면역입니다.'
+            },
+            {
+                id: 'relocate', tier: 'silver', icon: '🔄', name: '재배치', kind: 'active', usage: '액티브 · 턴 유지',
+                desc: '내 돌 1개를 집어 다른 빈 칸으로 옮깁니다.',
+                detail: '방어막 없는 내 돌을 원하는 빈 칸으로 자유롭게 이동시킵니다. 이동 직후 승리 조건을 채우면 즉시 승리(또는 상대 생존 판정)로 이어집니다.'
+            },
+            // 골드
+            {
+                id: 'bomb', tier: 'gold', icon: '💣', name: '폭탄 돌', kind: 'arm', usage: '장착형 · 착수 시',
+                desc: '다음 착수 시 주변 3×3 상대 돌을 최대 2개 제거합니다.',
+                detail: '칩을 눌러 장착한 뒤 빈 칸에 착수하면 폭발이 일어나며, 주변 8칸 내 방어막 없는 상대 돌 중 최대 2개를 무작위로 제거합니다. 착수 전 칩을 다시 눌러 취소할 수 있습니다.'
+            },
+            {
+                id: 'swap', tier: 'gold', icon: '⇄', name: '위치 교환', kind: 'active', usage: '액티브 · 턴 유지',
+                desc: '내 돌 1개와 상대 돌 1개의 자리를 맞바꿉니다.',
+                detail: '방어막 없는 내 돌과 상대 돌을 각각 선택해 위치를 서로 바꿉니다. 교환으로 승리 라인이 완성되면 바로 승리(또는 상대 생존 판정)가 발생합니다.'
+            },
+            {
+                id: 'flip', tier: 'gold', icon: '🎨', name: '색깔 반전', kind: 'active', usage: '액티브 · 턴 유지',
+                desc: '방어막 없는 상대 돌 1개를 내 돌 색으로 바꿉니다.',
+                detail: '상대 핵심 돌 하나를 즉시 내 돌로 빼앗아 옵니다. 바뀐 직후 5목(단축 룰 시 4목)이 완성되면 승리 판정으로 이어집니다.'
+            },
+            {
+                id: 'double', tier: 'gold', icon: '✌️', name: '이중 착수', kind: 'instant', usage: '즉시 발동 · 턴 유지',
+                desc: '이번 차례에 돌을 1개 더 연속으로 놓습니다.',
+                detail: '발동 즉시 이번 턴 추가 착수 횟수가 +1됩니다. 첫 번째 착수로 승리 판정이 열렸다가 상대가 생존에 성공하면 남은 추가 착수는 초기화되고 턴이 넘어갑니다.'
+            },
+            {
+                id: 'overwrite_cd', tier: 'gold', icon: '🔨', name: '합법 덮어쓰기', kind: 'arm', usage: '장착형 · 착수 시',
+                desc: '다음 착수 1회, 방어막 없는 상대 돌 위에 놓을 수 있습니다.',
+                detail: '장착 상태에서 방어막 없는 상대 돌 위에 클릭하면 내 돌로 덮어씁니다. 빈 칸에 평범하게 두면 능력은 소모되지 않고 장착 상태가 유지됩니다.'
+            },
+            // 프리즘
+            {
+                id: 'invert', tier: 'prism', icon: '🌗', name: '흑백 대반전', kind: 'instant', usage: '즉시 발동 · 턴 유지',
+                desc: '바위·방어막이 없는 모든 흑↔백 돌의 색을 맞바꿉니다.',
+                detail: '바둑판 전체의 방어막 없는 흑돌과 백돌이 한 번에 뒤바뀝니다. 내 승리 라인이 먼저 판정된 뒤 상대 승리 라인도 순서대로 확인합니다.'
+            },
+            {
+                id: 'win4', tier: 'prism', icon: '👑', name: '단축 룰', kind: 'instant', usage: '즉시 발동 · 3턴',
+                desc: '다음 3턴 동안 나는 4목만 완성해도 승리합니다.',
+                detail: '지속되는 3턴 동안 본인 승리 조건이 5목에서 4목으로 줄어듭니다. 상대는 계속 5목이 필요하며, 내 4목 완성 시에도 상대 생존 판정이 진행됩니다.'
+            },
+            {
+                id: 'mirror', tier: 'prism', icon: '🪞', name: '거울 분신', kind: 'instant', usage: '즉시 발동 · 2턴',
+                desc: '다음 2턴 동안 착수한 대칭 위치가 비면 자동으로 돌이 놓입니다.',
+                detail: '지속되는 2턴 동안 (r, c)에 돌을 놓을 때 정중앙 기준 대칭 좌표 (14-r, 14-c)가 비어 있으면 같은 색 돌이 하나 더 자동 착수됩니다. (천원 7,7 제외)'
+            }
+        ];
+
+        /* "백선규" 위장용 실버 패시브 카드 풀 (3라운드 동안 겹치지 않도록 9종) */
+        const BAEK_CAMO_POOL = [
+            { id: 'calm_focus', tier: 'silver', icon: '🧘', name: '차분한 집중', kind: 'passive', desc: '차분한 마음가짐으로 기본기에 집중합니다.' },
+            { id: 'basic_guard', tier: 'silver', icon: '🛡️', name: '기초 수비', kind: 'passive', desc: '흐름이 흔들릴 때 침착한 수비 태세를 유지합니다.' },
+            { id: 'subtle_luck', tier: 'silver', icon: '🍀', name: '은근한 행운', kind: 'passive', desc: '어려운 순간에 소소한 행운이 따를지도 모릅니다.' },
+            { id: 'steady_breath', tier: 'silver', icon: '🍃', name: '고른 호흡', kind: 'passive', desc: '호흡을 가다듬고 다음 수의 흐름을 살핍니다.' },
+            { id: 'solid_base', tier: 'silver', icon: '🧱', name: '단단한 기본', kind: 'passive', desc: '기초 자세를 다지며 국면을 끝까지 지켜봅니다.' },
+            { id: 'clear_mind', tier: 'silver', icon: '💧', name: '맑은 시선', kind: 'passive', desc: '불필요한 욕심을 내려놓고 반상을 바라봅니다.' },
+            { id: 'patient_step', tier: 'silver', icon: '🐢', name: '느긋한 한 수', kind: 'passive', desc: '서두르지 않고 한 수씩 차근차근 대응합니다.' },
+            { id: 'warm_tea', tier: 'silver', icon: '🍵', name: '여유의 차 한잔', kind: 'passive', desc: '긴장을 풀고 편안하게 대국을 즐깁니다.' },
+            { id: 'quiet_grit', tier: 'silver', icon: '🌱', name: '묵묵한 끈기', kind: 'passive', desc: '끝까지 포기하지 않는 마음으로 판을 지킵니다.' }
+        ];
+
+        /* =====================================================================
+         * DOM 참조
+         * ===================================================================== */
+        const toastBanner = document.getElementById('toastBanner');
+
+        const setupScreen = document.getElementById('setupScreen');
+        const modeLocalBtn = document.getElementById('modeLocalBtn');
+        const modeAiBtn = document.getElementById('modeAiBtn');
+        const localSetupBox = document.getElementById('localSetupBox');
+        const aiSetupBox = document.getElementById('aiSetupBox');
+        const localBlackInput = document.getElementById('localBlackInput');
+        const localWhiteInput = document.getElementById('localWhiteInput');
+        const swapNamesBtn = document.getElementById('swapNamesBtn');
+        const pickBlackBtn = document.getElementById('pickBlackBtn');
+        const pickWhiteBtn = document.getElementById('pickWhiteBtn');
+        const aiMyStoneIcon = document.getElementById('aiMyStoneIcon');
+        const aiPlayerInput = document.getElementById('aiPlayerInput');
+        const setupSoundToggle = document.getElementById('setupSoundToggle');
+        const startGameBtn = document.getElementById('startGameBtn');
+
+        const gameScreen = document.getElementById('gameScreen');
+        const turnStoneDot = document.getElementById('turnStoneDot');
+        const turnStatusText = document.getElementById('turnStatusText');
+        const moveCountBadge = document.getElementById('moveCountBadge');
+        const nextAugBadge = document.getElementById('nextAugBadge');
+
+        const blackCard = document.getElementById('blackCard');
+        const whiteCard = document.getElementById('whiteCard');
+        const blackPlayerNameEl = document.getElementById('blackPlayerName');
+        const whitePlayerNameEl = document.getElementById('whitePlayerName');
+        const blackRoleBadge = document.getElementById('blackRoleBadge');
+        const whiteRoleBadge = document.getElementById('whiteRoleBadge');
+        const blackBuffRow = document.getElementById('blackBuffRow');
+        const whiteBuffRow = document.getElementById('whiteBuffRow');
+        const blackAugChips = document.getElementById('blackAugChips');
+        const whiteAugChips = document.getElementById('whiteAugChips');
+
+        const augmentPromptBar = document.getElementById('augmentPromptBar');
+        const augmentPromptText = document.getElementById('augmentPromptText');
+        const cancelAugBtn = document.getElementById('cancelAugBtn');
+
+        const boardContainer = document.getElementById('boardContainer');
+        const canvas = document.getElementById('boardCanvas');
+        const ctx = canvas.getContext('2d');
+        const effectOverlay = document.getElementById('effectOverlay');
+
+        const undoBtn = document.getElementById('undoBtn');
+        const soundToggleBtn = document.getElementById('soundToggleBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const setupBtn = document.getElementById('setupBtn');
+
+        const victoryModal = document.getElementById('victoryModal');
+        const victoryBadge = document.getElementById('victoryBadge');
+        const victoryTitle = document.getElementById('victoryTitle');
+        const victorySubtitle = document.getElementById('victorySubtitle');
+        const modalRestartBtn = document.getElementById('modalRestartBtn');
+        const modalSetupBtn = document.getElementById('modalSetupBtn');
+
+        const augmentModal = document.getElementById('augmentModal');
+        const augmentRoundBadge = document.getElementById('augmentRoundBadge');
+        const augmentPlayerDot = document.getElementById('augmentPlayerDot');
+        const augmentPlayerTitle = document.getElementById('augmentPlayerTitle');
+        const augmentChoicesGrid = document.getElementById('augmentChoicesGrid');
+
+        const survivalModal = document.getElementById('survivalModal');
+        const survivalPlayerDot = document.getElementById('survivalPlayerDot');
+        const survivalPlayerTitle = document.getElementById('survivalPlayerTitle');
+        const survivalTierCard = document.getElementById('survivalTierCard');
+        const survivalTierBadge = document.getElementById('survivalTierBadge');
+        const survivalTierIcon = document.getElementById('survivalTierIcon');
+        const survivalChanceText = document.getElementById('survivalChanceText');
+        const survivalSafeZone = document.getElementById('survivalSafeZone');
+        const survivalNeedle = document.getElementById('survivalNeedle');
+        const survivalResultText = document.getElementById('survivalResultText');
+        const survivalActionBtn = document.getElementById('survivalActionBtn');
+
+        const guideModal = document.getElementById('guideModal');
+        const setupGuideBtn = document.getElementById('setupGuideBtn');
+        const guideBtn = document.getElementById('guideBtn');
+        const closeGuideBtn = document.getElementById('closeGuideBtn');
+        const guideContent = document.getElementById('guideContent');
+
+        const setupFullscreenBtn = document.getElementById('setupFullscreenBtn');
+        const setupOfflineBtn = document.getElementById('setupOfflineBtn');
+        const fullscreenBtn = document.getElementById('fullscreenBtn');
+        const offlineBtn = document.getElementById('offlineBtn');
+        const offlineAppModal = document.getElementById('offlineAppModal');
+        const closeOfflineBtn = document.getElementById('closeOfflineBtn');
+        const downloadOfflineBtn = document.getElementById('downloadOfflineBtn');
+
+        let setupMode = 'local';
+        let aiHumanColor = BLACK;
+        let cleanAppHtmlSnapshot = '';
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        let players = {
+            [BLACK]: { name: '흑돌 플레이어', isAI: false },
+            [WHITE]: { name: '백돌 플레이어', isAI: false }
+        };
+
+        let board = [];
+        let shields = [];
+        let currentTurn = BLACK;
+        let moveCount = 0;
+        let gameOver = false;
+        let lastMove = null;
+        let winningLine = [];
+        let hoverCell = null;
+        let moveHistory = [];
+
+        let playerAugments = { [BLACK]: [], [WHITE]: [] };
+        let armedAugment = { [BLACK]: null, [WHITE]: null };
+        let extraPlacements = { [BLACK]: 0, [WHITE]: 0 };
+        let win4Turns = { [BLACK]: 0, [WHITE]: 0 };
+        let mirrorTurns = { [BLACK]: 0, [WHITE]: 0 };
+        let triggeredDraftRounds = new Set();
+        let nextAugUid = 1;
+
+        let augmentDraftQueue = [];
+        let activeDraftRoundNum = 1;
+        let isDraftOpen = false;
+        let activeAugmentMode = null; // { color, uid, id, step, selectedCell }
+
+        let isSurvivalOpen = false;
+        let pendingSurvival = null;
+
+        let aiThinkingTimer = null;
+        let survivalTimer = null;
+        let survivalResultTimer = null;
+        let toastTimer = null;
+
+        // 캔버스 좌표 계산용
+        let boardPx = 500;
+        let paddingPx = 28;
+        let cellPx = 32;
+
+        /* =====================================================================
+         * Web Audio 효과음 (외부 파일 없음)
+         * ===================================================================== */
+        function ensureAudioCtx() {
+            try {
+                if (!audioCtx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) audioCtx = new AudioCtx();
+                }
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume().catch(() => {});
+                }
+            } catch (e) { /* ignore */ }
+        }
+
+        function playStoneSound() {
+            if (!soundEnabled) return;
+            ensureAudioCtx();
+            if (!audioCtx) return;
+            try {
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(340, now);
+                osc.frequency.exponentialRampToValueAtTime(115, now + 0.055);
+                gain.gain.setValueAtTime(0.28, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.08);
+            } catch (e) { /* ignore */ }
+        }
+
+        function playAugmentSound() {
+            if (!soundEnabled) return;
+            ensureAudioCtx();
+            if (!audioCtx) return;
+            try {
+                const now = audioCtx.currentTime;
+                const notes = [523.25, 659.25, 783.99];
+                notes.forEach((f, i) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    const t = now + i * 0.06;
+                    osc.frequency.setValueAtTime(f, t);
+                    gain.gain.setValueAtTime(0.14, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.25);
+                });
+            } catch (e) { /* ignore */ }
+        }
+
+        function playBombSound() {
+            if (!soundEnabled) return;
+            ensureAudioCtx();
+            if (!audioCtx) return;
+            try {
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.exponentialRampToValueAtTime(38, now + 0.28);
+                gain.gain.setValueAtTime(0.25, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.32);
+            } catch (e) { /* ignore */ }
+        }
+
+        function playVictorySound() {
+            if (!soundEnabled) return;
+            ensureAudioCtx();
+            if (!audioCtx) return;
+            try {
+                const now = audioCtx.currentTime;
+                const notes = [523.25, 659.25, 783.99, 1046.5];
+                notes.forEach((f, i) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    const t = now + i * 0.09;
+                    osc.frequency.setValueAtTime(f, t);
+                    gain.gain.setValueAtTime(0.18, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.36);
+                });
+            } catch (e) { /* ignore */ }
+        }
+
+        function playShieldSound() {
+            if (!soundEnabled) return;
+            ensureAudioCtx();
+            if (!audioCtx) return;
+            try {
+                const now = audioCtx.currentTime;
+                const notes = [440, 554.37, 659.25, 880];
+                notes.forEach((f, i) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    const t = now + i * 0.055;
+                    osc.frequency.setValueAtTime(f, t);
+                    gain.gain.setValueAtTime(0.16, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.34);
+                });
+            } catch (e) { /* ignore */ }
+        }
+
+        function playFailSound() {
+            if (!soundEnabled) return;
+            ensureAudioCtx();
+            if (!audioCtx) return;
+            try {
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.exponentialRampToValueAtTime(95, now + 0.28);
+                gain.gain.setValueAtTime(0.16, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.34);
+            } catch (e) { /* ignore */ }
+        }
+
+        /* =====================================================================
+         * 공통 유틸리티 & 토스트
+         * ===================================================================== */
+        function inBounds(r, c) {
+            return r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE;
+        }
+
+        function showToast(msg) {
+            if (toastTimer) {
+                clearTimeout(toastTimer);
+                toastTimer = null;
+            }
+            toastBanner.textContent = msg;
+            toastBanner.classList.remove('hidden', 'toast-anim');
+            void toastBanner.offsetWidth;
+            toastBanner.classList.add('toast-anim');
+            toastTimer = setTimeout(() => {
+                toastBanner.classList.add('hidden');
+                toastBanner.classList.remove('toast-anim');
+                toastTimer = null;
+            }, 2150);
+        }
+
+        function updateSoundButtons() {
+            setupSoundToggle.textContent = soundEnabled ? '켜짐' : '꺼짐';
+            setupSoundToggle.className = soundEnabled
+                ? 'px-3 py-1 rounded-full bg-[#6d431d] text-[#fffaf0] text-xs font-bold transition'
+                : 'px-3 py-1 rounded-full bg-[#cbb593] text-[#4a3119] text-xs font-bold transition';
+            soundToggleBtn.textContent = soundEnabled ? '🔊 소리 켜짐' : '🔇 소리 꺼짐';
+        }
+
+        function clearSurvivalTimers() {
+            if (survivalTimer) {
+                clearTimeout(survivalTimer);
+                survivalTimer = null;
+            }
+            if (survivalResultTimer) {
+                clearTimeout(survivalResultTimer);
+                survivalResultTimer = null;
+            }
+            isSurvivalOpen = false;
+            pendingSurvival = null;
+            survivalModal.classList.add('hidden');
+        }
+
+        function clearAllTimers() {
+            if (aiThinkingTimer) {
+                clearTimeout(aiThinkingTimer);
+                aiThinkingTimer = null;
+            }
+            clearSurvivalTimers();
+            if (toastTimer) {
+                clearTimeout(toastTimer);
+                toastTimer = null;
+                toastBanner.classList.add('hidden');
+            }
+        }
+
+        /* =====================================================================
+         * 설정 화면 인터랙션
+         * ===================================================================== */
+        function setSetupMode(mode) {
+            setupMode = mode;
+            if (mode === 'local') {
+                modeLocalBtn.className = 'mode-btn-active py-3 rounded-2xl border border-[#d4b483] text-sm font-bold transition';
+                modeAiBtn.className = 'ghost-btn py-3 rounded-2xl text-sm font-bold';
+                localSetupBox.classList.remove('hidden');
+                aiSetupBox.classList.add('hidden');
+            } else {
+                modeAiBtn.className = 'mode-btn-active py-3 rounded-2xl border border-[#d4b483] text-sm font-bold transition';
+                modeLocalBtn.className = 'ghost-btn py-3 rounded-2xl text-sm font-bold';
+                localSetupBox.classList.add('hidden');
+                aiSetupBox.classList.remove('hidden');
+            }
+        }
+
+        function setAiHumanColor(color) {
+            aiHumanColor = color;
+            if (color === BLACK) {
+                pickBlackBtn.className = 'mode-btn-active py-2.5 rounded-2xl border border-[#d4b483] text-sm font-bold flex items-center justify-center gap-2';
+                pickWhiteBtn.className = 'ghost-btn py-2.5 rounded-2xl text-sm font-bold flex items-center justify-center gap-2';
+                aiMyStoneIcon.className = 'w-5 h-5 rounded-full stone-icon-black shrink-0';
+            } else {
+                pickWhiteBtn.className = 'mode-btn-active py-2.5 rounded-2xl border border-[#d4b483] text-sm font-bold flex items-center justify-center gap-2';
+                pickBlackBtn.className = 'ghost-btn py-2.5 rounded-2xl text-sm font-bold flex items-center justify-center gap-2';
+                aiMyStoneIcon.className = 'w-5 h-5 rounded-full stone-icon-white shrink-0';
+            }
+        }
+
+        modeLocalBtn.addEventListener('click', () => setSetupMode('local'));
+        modeAiBtn.addEventListener('click', () => setSetupMode('ai'));
+        pickBlackBtn.addEventListener('click', () => setAiHumanColor(BLACK));
+        pickWhiteBtn.addEventListener('click', () => setAiHumanColor(WHITE));
+
+        swapNamesBtn.addEventListener('click', () => {
+            const tmp = localBlackInput.value;
+            localBlackInput.value = localWhiteInput.value;
+            localWhiteInput.value = tmp;
+        });
+
+        setupSoundToggle.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            updateSoundButtons();
+        });
+
+        soundToggleBtn.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            updateSoundButtons();
+        });
+
+        startGameBtn.addEventListener('click', () => {
+            ensureAudioCtx();
+            if (setupMode === 'local') {
+                const bName = (localBlackInput ? localBlackInput.value : '').trim() || '흑돌 플레이어';
+                const wName = (localWhiteInput ? localWhiteInput.value : '').trim() || '백돌 플레이어';
+                players = {
+                    [BLACK]: { name: bName, isAI: false },
+                    [WHITE]: { name: wName, isAI: false }
+                };
+            } else {
+                const humanName = (aiPlayerInput ? aiPlayerInput.value : '').trim() || '플레이어';
+                if (aiHumanColor === BLACK) {
+                    players = {
+                        [BLACK]: { name: humanName, isAI: false },
+                        [WHITE]: { name: 'AI 바둑봇', isAI: true }
+                    };
+                } else {
+                    players = {
+                        [BLACK]: { name: 'AI 바둑봇', isAI: true },
+                        [WHITE]: { name: humanName, isAI: false }
+                    };
+                }
+            }
+
+            setupScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            resizeCanvas();
+            initGame();
+        });
+
+        /* =====================================================================
+         * 스냅샷(무르기 지원) & 게임 초기화
+         * ===================================================================== */
+        function createSnapshot() {
+            return {
+                board: board.map((row) => row.slice()),
+                shields: shields.map((row) => row.slice()),
+                currentTurn,
+                moveCount,
+                lastMove: lastMove ? { ...lastMove } : null,
+                playerAugments: {
+                    [BLACK]: playerAugments[BLACK].map((a) => ({ ...a })),
+                    [WHITE]: playerAugments[WHITE].map((a) => ({ ...a }))
+                },
+                armedAugment: {
+                    [BLACK]: armedAugment[BLACK] ? { ...armedAugment[BLACK] } : null,
+                    [WHITE]: armedAugment[WHITE] ? { ...armedAugment[WHITE] } : null
+                },
+                extraPlacements: { ...extraPlacements },
+                win4Turns: { ...win4Turns },
+                mirrorTurns: { ...mirrorTurns },
+                triggeredDraftRounds: Array.from(triggeredDraftRounds)
+            };
+        }
+
+        function restoreSnapshot(snap) {
+            board = snap.board.map((row) => row.slice());
+            shields = snap.shields.map((row) => row.slice());
+            currentTurn = snap.currentTurn;
+            moveCount = snap.moveCount;
+            lastMove = snap.lastMove ? { ...snap.lastMove } : null;
+            playerAugments = {
+                [BLACK]: snap.playerAugments[BLACK].map((a) => ({ ...a })),
+                [WHITE]: snap.playerAugments[WHITE].map((a) => ({ ...a }))
+            };
+            armedAugment = {
+                [BLACK]: snap.armedAugment[BLACK] ? { ...snap.armedAugment[BLACK] } : null,
+                [WHITE]: snap.armedAugment[WHITE] ? { ...snap.armedAugment[WHITE] } : null
+            };
+            extraPlacements = { ...snap.extraPlacements };
+            win4Turns = { ...snap.win4Turns };
+            mirrorTurns = { ...snap.mirrorTurns };
+            triggeredDraftRounds = new Set(snap.triggeredDraftRounds);
+            winningLine = [];
+            gameOver = false;
+            activeAugmentMode = null;
+            hoverCell = null;
+        }
+
+        function initGame() {
+            clearAllTimers();
+
+            board = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(EMPTY));
+            shields = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(false));
+            currentTurn = BLACK;
+            moveCount = 0;
+            gameOver = false;
+            lastMove = null;
+            winningLine = [];
+            hoverCell = null;
+            moveHistory = [];
+
+            playerAugments = { [BLACK]: [], [WHITE]: [] };
+            armedAugment = { [BLACK]: null, [WHITE]: null };
+            extraPlacements = { [BLACK]: 0, [WHITE]: 0 };
+            win4Turns = { [BLACK]: 0, [WHITE]: 0 };
+            mirrorTurns = { [BLACK]: 0, [WHITE]: 0 };
+            triggeredDraftRounds = new Set();
+            nextAugUid = 1;
+
+            augmentDraftQueue = [];
+            isDraftOpen = false;
+            activeAugmentMode = null;
+
+            effectOverlay.innerHTML = '';
+            victoryModal.classList.add('hidden');
+            augmentModal.classList.add('hidden');
+            survivalModal.classList.add('hidden');
+
+            blackPlayerNameEl.textContent = players[BLACK].name;
+            whitePlayerNameEl.textContent = players[WHITE].name;
+            blackRoleBadge.classList.toggle('hidden', !players[BLACK].isAI);
+            whiteRoleBadge.classList.toggle('hidden', !players[WHITE].isAI);
+
+            resizeCanvas();
+            updateHUD();
+            drawBoard();
+
+            if (!checkAndStartAugmentRound() && players[currentTurn].isAI) {
+                scheduleAiMove();
+            }
+        }
+
+        function goBackToSetup() {
+            clearAllTimers();
+            isDraftOpen = false;
+            activeAugmentMode = null;
+            victoryModal.classList.add('hidden');
+            augmentModal.classList.add('hidden');
+            gameScreen.classList.add('hidden');
+            setupScreen.classList.remove('hidden');
+        }
+
+        /* =====================================================================
+         * HUD 렌더링
+         * ===================================================================== */
+        function getNextDraftText() {
+            const next = DRAFT_THRESHOLDS.find((t) => t > moveCount && !triggeredDraftRounds.has(t));
+            return next !== undefined ? `다음 증강 ${next}수` : '증강 완료';
+        }
+
+        function getActiveAugmentPrompt() {
+            if (!activeAugmentMode) return '';
+            const { id, step } = activeAugmentMode;
+            if (id === 'rock') return '🪨 바위를 설치할 빈 칸을 선택하세요.';
+            if (id === 'shield') return '🛡️ 방어막을 씌울 내 돌을 선택하세요.';
+            if (id === 'flip') return '🎨 내 색으로 바꿀 상대 돌(방어막 없음)을 선택하세요.';
+            if (id === 'push') {
+                return step === 1
+                    ? '💨 밀어낼 상대 돌(방어막 없음)을 선택하세요.'
+                    : '💨 이동할 상하좌우 빈 칸을 선택하세요.';
+            }
+            if (id === 'relocate') {
+                return step === 1
+                    ? '🔄 옮길 내 돌(방어막 없음)을 선택하세요.'
+                    : '🔄 이동할 빈 칸을 선택하세요.';
+            }
+            if (id === 'swap') {
+                return step === 1
+                    ? '⇄ 교환할 내 돌(방어막 없음)을 선택하세요.'
+                    : '⇄ 맞바꿀 상대 돌(방어막 없음)을 선택하세요.';
+            }
+            return '대상을 선택하세요.';
+        }
+
+        function renderBuffBadges(color, container) {
+            container.innerHTML = '';
+            const items = [];
+            if (win4Turns[color] > 0) {
+                items.push({ text: `👑 4목 승리 (${win4Turns[color]}턴)`, cls: 'bg-purple-100 text-purple-800 border-purple-300' });
+            }
+            if (mirrorTurns[color] > 0) {
+                items.push({ text: `🪞 거울 분신 (${mirrorTurns[color]}턴)`, cls: 'bg-cyan-100 text-cyan-800 border-cyan-300' });
+            }
+            if (extraPlacements[color] > 0) {
+                items.push({ text: `✌️ 추가 착수 +${extraPlacements[color]}`, cls: 'bg-amber-100 text-amber-800 border-amber-300' });
+            }
+            if (armedAugment[color]) {
+                const label = armedAugment[color].id === 'bomb' ? '💣 폭탄 장착' : '🔨 덮어쓰기 장착';
+                items.push({ text: label, cls: 'bg-orange-100 text-orange-800 border-orange-300' });
+            }
+            for (const item of items) {
+                const span = document.createElement('span');
+                span.className = `text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${item.cls}`;
+                span.textContent = item.text;
+                container.appendChild(span);
+            }
+        }
+
+        function renderAugmentChips(color, container) {
+            container.innerHTML = '';
+            const list = playerAugments[color];
+            const isBaek = isProtectedBaek(color);
+            const canClickTurn = !gameOver && !isDraftOpen && !isSurvivalOpen && currentTurn === color && !players[color].isAI;
+
+            if (list.length === 0) {
+                const emptyHint = document.createElement('span');
+                emptyHint.className = 'text-[10px] sm:text-[11px] text-[#9b8061] font-medium';
+                emptyHint.textContent = '보유 증강 없음';
+                container.appendChild(emptyHint);
+                return;
+            }
+
+            for (const aug of list) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const tierCls = `aug-tier-${aug.tier}`;
+                const isSelected = activeAugmentMode && activeAugmentMode.color === color && activeAugmentMode.uid === aug.uid;
+                const isArmed = armedAugment[color] && armedAugment[color].uid === aug.uid;
+
+                // 아이콘 · 능력명 · 상태 배지를 분리해 텍스트 색상만으로 헷갈리지 않도록 구성
+                const iconSpan = document.createElement('span');
+                iconSpan.className = 'leading-none shrink-0';
+                iconSpan.textContent = aug.icon;
+
+                const nameSpan = document.createElement('span');
+                nameSpan.className = 'leading-tight';
+                nameSpan.textContent = aug.name;
+
+                const statusPill = document.createElement('span');
+
+                if (aug.used) {
+                    // 이미 사용한 증강: 무채색 점선 테두리 + 굵은 취소선 + '사용됨' 배지
+                    btn.className = 'aug-chip-used px-2 py-1 rounded-xl text-[10px] sm:text-[11px] font-bold flex items-center gap-1.5 transition cursor-not-allowed';
+                    btn.disabled = true;
+                    iconSpan.classList.add('opacity-45');
+                    nameSpan.classList.add('line-through', 'decoration-2', 'decoration-[#6b7280]');
+                    statusPill.className = 'aug-status-pill bg-[#6b7280] text-white';
+                    statusPill.textContent = '사용됨';
+                    btn.title = `[사용됨] ${aug.desc}`;
+                    btn.setAttribute('aria-label', `${aug.name} (사용됨)`);
+                } else if (isSelected || isArmed) {
+                    // 현재 대상 선택 중이거나 착수 장착 중인 증강
+                    const statusText = isArmed ? '장착됨' : '선택됨';
+                    btn.className = `${tierCls} aug-chip-active px-2 py-1 rounded-xl text-[10px] sm:text-[11px] font-extrabold flex items-center gap-1.5 transition cursor-pointer hover:scale-[1.03]`;
+                    statusPill.className = 'aug-status-pill bg-orange-600 text-white shadow-sm';
+                    statusPill.textContent = statusText;
+                    btn.title = `[${statusText}] ${aug.desc}`;
+                    btn.setAttribute('aria-label', `${aug.name} (${statusText})`);
+                } else if (aug.kind === 'passive') {
+                    // 상시 패시브 증강
+                    btn.className = `${tierCls} px-2 py-1 rounded-xl text-[10px] sm:text-[11px] font-extrabold flex items-center gap-1.5 transition cursor-pointer`;
+                    statusPill.className = 'aug-status-pill bg-slate-600 text-white';
+                    statusPill.textContent = '상시';
+                    btn.title = `[상시 적용] ${aug.desc}`;
+                    btn.setAttribute('aria-label', `${aug.name} (상시)`);
+                } else if (canClickTurn && !isBaek) {
+                    // 지금 바로 눌러서 사용할 수 있는 증강
+                    btn.className = `${tierCls} aug-chip-usable px-2 py-1 rounded-xl text-[10px] sm:text-[11px] font-extrabold flex items-center gap-1.5 transition hover:scale-105 cursor-pointer`;
+                    statusPill.className = 'aug-status-pill bg-[#1e293b] text-white';
+                    statusPill.textContent = '사용';
+                    btn.title = `[사용 가능] ${aug.desc}`;
+                    btn.setAttribute('aria-label', `${aug.name} (사용 가능)`);
+                } else {
+                    // 아직 미사용이지만 현재 클릭 차례가 아닌 증강
+                    btn.className = `${tierCls} aug-chip-waiting px-2 py-1 rounded-xl text-[10px] sm:text-[11px] font-extrabold flex items-center gap-1.5 transition cursor-default`;
+                    statusPill.className = 'aug-status-pill bg-white/85 text-[#334155] border border-black/15';
+                    statusPill.textContent = '보유';
+                    btn.title = `[보유 중] ${aug.desc}`;
+                    btn.setAttribute('aria-label', `${aug.name} (보유 중)`);
+                }
+
+                btn.appendChild(iconSpan);
+                btn.appendChild(nameSpan);
+                btn.appendChild(statusPill);
+
+                if (!aug.used) {
+                    btn.addEventListener('click', () => {
+                        if (isBaek) {
+                            showToast(`"${aug.name}" · 상시 적용 중인 실버 효과입니다.`);
+                            return;
+                        }
+                        handleAugmentChipClick(color, aug.uid);
+                    });
+                }
+                container.appendChild(btn);
+            }
+        }
+
+        function updateHUD() {
+            turnStoneDot.className = `w-4 h-4 sm:w-5 sm:h-5 rounded-full shrink-0 ${currentTurn === BLACK ? 'stone-icon-black' : 'stone-icon-white'}`;
+            if (gameOver) {
+                turnStatusText.textContent = '대국 종료';
+            } else if (isDraftOpen) {
+                turnStatusText.textContent = '증강 선택 중...';
+            } else if (isSurvivalOpen) {
+                turnStatusText.textContent = '최후의 저항 판정 중!';
+            } else {
+                const extraLabel = extraPlacements[currentTurn] > 0 ? ' (추가 착수)' : '';
+                turnStatusText.textContent = `${players[currentTurn].name} 차례${extraLabel}`;
+            }
+
+            moveCountBadge.textContent = `${moveCount}수`;
+            nextAugBadge.textContent = getNextDraftText();
+
+            blackCard.classList.toggle('turn-card-active', !gameOver && currentTurn === BLACK);
+            whiteCard.classList.toggle('turn-card-active', !gameOver && currentTurn === WHITE);
+
+            renderBuffBadges(BLACK, blackBuffRow);
+            renderBuffBadges(WHITE, whiteBuffRow);
+            renderAugmentChips(BLACK, blackAugChips);
+            renderAugmentChips(WHITE, whiteAugChips);
+
+            if (activeAugmentMode && !gameOver) {
+                augmentPromptBar.classList.remove('hidden');
+                augmentPromptText.textContent = getActiveAugmentPrompt();
+            } else {
+                augmentPromptBar.classList.add('hidden');
+            }
+
+            undoBtn.disabled = gameOver || moveHistory.length === 0 || isDraftOpen || isSurvivalOpen;
+        }
+
+        /* =====================================================================
+         * 증강 선택 라운드 & 발동 로직
+         * ===================================================================== */
+        function pickAugmentChoices(color) {
+            if (isProtectedBaek(color)) {
+                const ownedIds = new Set(playerAugments[color].map((a) => a.id));
+                const unused = BAEK_CAMO_POOL.filter((a) => !ownedIds.has(a.id));
+                const pool = unused.length >= 3 ? unused : BAEK_CAMO_POOL;
+                return pool.slice().sort(() => Math.random() - 0.5).slice(0, 3);
+            }
+
+            const silvers = AUGMENT_POOL.filter((a) => a.tier === 'silver');
+            const golds = AUGMENT_POOL.filter((a) => a.tier === 'gold');
+            const prisms = AUGMENT_POOL.filter((a) => a.tier === 'prism');
+
+            const pickRandom = (arr) => arr[Math.floor(Math.random() * arr.length)];
+            const chosen = [];
+            const usedIds = new Set();
+
+            // 자연스러운 실버/골드/프리즘 확률 가중 추첨
+            for (let i = 0; i < 3; i++) {
+                const roll = Math.random();
+                let bucket = silvers;
+                if (roll > 0.78) bucket = prisms;
+                else if (roll > 0.42) bucket = golds;
+
+                let candidates = bucket.filter((a) => !usedIds.has(a.id));
+                if (candidates.length === 0) {
+                    candidates = AUGMENT_POOL.filter((a) => !usedIds.has(a.id));
+                }
+                const picked = pickRandom(candidates);
+                usedIds.add(picked.id);
+                chosen.push(picked);
+            }
+            return chosen;
+        }
+
+        function checkAndStartAugmentRound() {
+            if (gameOver || isDraftOpen || isSurvivalOpen) return false;
+            if (!DRAFT_THRESHOLDS.includes(moveCount)) return false;
+            if (triggeredDraftRounds.has(moveCount)) return false;
+
+            triggeredDraftRounds.add(moveCount);
+            activeDraftRoundNum = DRAFT_THRESHOLDS.indexOf(moveCount) + 1;
+            augmentDraftQueue = [];
+
+            for (const c of [BLACK, WHITE]) {
+                if (players[c].isAI) {
+                    const aiChoices = pickAugmentChoices(c);
+                    const picked = aiChoices[Math.floor(Math.random() * aiChoices.length)];
+                    playerAugments[c].push({ ...picked, uid: nextAugUid++, used: false });
+                } else {
+                    augmentDraftQueue.push(c);
+                }
+            }
+
+            if (augmentDraftQueue.length > 0) {
+                isDraftOpen = true;
+                openNextDraftModal();
+                updateHUD();
+                return true;
+            }
+            updateHUD();
+            return false;
+        }
+
+        function openNextDraftModal() {
+            if (augmentDraftQueue.length === 0) {
+                isDraftOpen = false;
+                augmentModal.classList.add('hidden');
+                updateHUD();
+                if (!gameOver && players[currentTurn].isAI) {
+                    scheduleAiMove();
+                }
+                return;
+            }
+
+            const color = augmentDraftQueue[0];
+            const choices = pickAugmentChoices(color);
+
+            augmentRoundBadge.textContent = `${activeDraftRoundNum}라운드 증강 선택`;
+            augmentPlayerDot.className = `w-4 h-4 rounded-full inline-block ${color === BLACK ? 'stone-icon-black' : 'stone-icon-white'}`;
+            augmentPlayerTitle.textContent = `${players[color].name}님의 증강 선택`;
+
+            augmentChoicesGrid.innerHTML = '';
+            for (const aug of choices) {
+                const tierLabel = aug.tier === 'silver' ? '실버' : aug.tier === 'gold' ? '골드' : '프리즘';
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = `aug-tier-${aug.tier} aug-card-btn rounded-2xl p-4 text-left flex flex-col gap-2 cursor-pointer`;
+                card.innerHTML = `
+                    <div class="flex items-center justify-between w-full">
+                        <span class="text-[10px] font-black px-2 py-0.5 rounded-full aug-badge-${aug.tier}">${tierLabel}</span>
+                        <span class="text-2xl leading-none">${aug.icon}</span>
+                    </div>
+                    <div class="text-base font-black tracking-tight">${aug.name}</div>
+                    <p class="text-xs opacity-85 leading-relaxed">${aug.desc}</p>
+                `;
+                card.addEventListener('click', () => {
+                    ensureAudioCtx();
+                    playerAugments[color].push({ ...aug, uid: nextAugUid++, used: false });
+                    playAugmentSound();
+                    augmentDraftQueue.shift();
+                    openNextDraftModal();
+                });
+                augmentChoicesGrid.appendChild(card);
+            }
+
+            augmentModal.classList.remove('hidden');
+        }
+
+        function handleAugmentChipClick(color, uid) {
+            if (gameOver || isDraftOpen || isSurvivalOpen || currentTurn !== color || players[color].isAI) return;
+            if (isProtectedBaek(color)) return;
+
+            const aug = playerAugments[color].find((a) => a.uid === uid);
+            if (!aug || aug.used || aug.kind === 'passive') return;
+
+            // 이미 선택 중인 증강을 다시 누르면 취소
+            if (activeAugmentMode && activeAugmentMode.color === color && activeAugmentMode.uid === uid) {
+                activeAugmentMode = null;
+                updateHUD();
+                drawBoard();
+                return;
+            }
+            if (armedAugment[color] && armedAugment[color].uid === uid) {
+                armedAugment[color] = null;
+                updateHUD();
+                drawBoard();
+                return;
+            }
+
+            activeAugmentMode = null;
+
+            if (aug.id === 'double') {
+                moveHistory.push(createSnapshot());
+                aug.used = true;
+                extraPlacements[color] += 1;
+                playAugmentSound();
+                showToast('✌️ 이중 착수 발동! 돌을 한 번 더 둘 수 있습니다.');
+                updateHUD();
+                drawBoard();
+                return;
+            }
+
+            if (aug.id === 'win4' || aug.id === 'mirror') {
+                executeBuffAugment(color, aug);
+                return;
+            }
+
+            if (aug.id === 'invert') {
+                executeInvertAugment(color, aug);
+                return;
+            }
+
+            if (aug.kind === 'arm') {
+                armedAugment[color] = { uid: aug.uid, id: aug.id };
+                playAugmentSound();
+                showToast(aug.id === 'bomb' ? '💣 폭탄 돌 장착 완료!' : '🔨 합법 덮어쓰기 장착 완료!');
+                updateHUD();
+                drawBoard();
+                return;
+            }
+
+            // 타겟팅이 필요한 액티브 증강
+            activeAugmentMode = { color, uid: aug.uid, id: aug.id, step: 1, selectedCell: null };
+            updateHUD();
+            drawBoard();
+        }
+
+        function executeBuffAugment(color, aug) {
+            moveHistory.push(createSnapshot());
+            aug.used = true;
+            if (aug.id === 'win4') {
+                win4Turns[color] = 3;
+                showToast('👑 단축 룰 발동! 3턴 동안 4목 승리!');
+            } else if (aug.id === 'mirror') {
+                mirrorTurns[color] = 2;
+                showToast('🪞 거울 분신 발동! 2턴 동안 대칭 위치 자동 착수!');
+            }
+            playAugmentSound();
+            updateHUD();
+            drawBoard();
+        }
+
+        function executeInvertAugment(color, aug) {
+            moveHistory.push(createSnapshot());
+            aug.used = true;
+
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    if ((board[r][c] === BLACK || board[r][c] === WHITE) && !shields[r][c]) {
+                        board[r][c] = 3 - board[r][c];
+                    }
+                }
+            }
+
+            playAugmentSound();
+            showToast('🌗 흑백 대반전 발동!');
+            drawBoard();
+            updateHUD();
+
+            const other = 3 - color;
+            const winSelf = checkAnyWinOnBoard(color, getRequiredWinLength(color));
+            const winOther = checkAnyWinOnBoard(other, getRequiredWinLength(other));
+
+            if (winSelf) {
+                resolvePotentialWin(color, winSelf, null, () => {
+                    const remainingOther = checkAnyWinOnBoard(other, getRequiredWinLength(other));
+                    if (remainingOther) {
+                        resolvePotentialWin(other, remainingOther, null, () => {
+                            updateHUD();
+                            drawBoard();
+                        });
+                        return;
+                    }
+                    updateHUD();
+                    drawBoard();
+                });
+                return;
+            }
+            if (winOther) {
+                resolvePotentialWin(other, winOther, null, () => {
+                    updateHUD();
+                    drawBoard();
+                });
+            }
+        }
+
+        function getEmptyNeighbors4(r, c) {
+            const list = [];
+            const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+            for (const [dr, dc] of dirs) {
+                const nr = r + dr;
+                const nc = c + dc;
+                if (inBounds(nr, nc) && board[nr][nc] === EMPTY) {
+                    list.push({ r: nr, c: nc });
+                }
+            }
+            return list;
+        }
+
+        function handleActiveAugmentClick(cell) {
+            const mode = activeAugmentMode;
+            if (!mode || !cell) return;
+            const { color, uid, id, step, selectedCell } = mode;
+            const aug = playerAugments[color].find((a) => a.uid === uid);
+            if (!aug) {
+                activeAugmentMode = null;
+                updateHUD();
+                return;
+            }
+
+            const opp = 3 - color;
+            const { r, c } = cell;
+            const val = board[r][c];
+
+            if (id === 'rock') {
+                if (val !== EMPTY) return;
+                moveHistory.push(createSnapshot());
+                board[r][c] = ROCK;
+                aug.used = true;
+                activeAugmentMode = null;
+                playStoneSound();
+                showToast('🪨 바위를 설치했습니다.');
+                updateHUD();
+                drawBoard();
+                return;
+            }
+
+            if (id === 'shield') {
+                if (val !== color || shields[r][c]) return;
+                moveHistory.push(createSnapshot());
+                shields[r][c] = true;
+                aug.used = true;
+                activeAugmentMode = null;
+                playShieldSound();
+                showToast('🛡️ 방어막을 적용했습니다.');
+                updateHUD();
+                drawBoard();
+                return;
+            }
+
+            if (id === 'flip') {
+                if (val !== opp || shields[r][c]) return;
+                moveHistory.push(createSnapshot());
+                board[r][c] = color;
+                lastMove = { r, c };
+                aug.used = true;
+                activeAugmentMode = null;
+                playAugmentSound();
+                showToast('🎨 상대 돌의 색을 반전시켰습니다.');
+                drawBoard();
+                updateHUD();
+                const winLine = checkWinAt(r, c, color, getRequiredWinLength(color));
+                if (winLine) {
+                    resolvePotentialWin(color, winLine, { r, c }, () => {
+                        updateHUD();
+                        drawBoard();
+                    });
+                }
+                return;
+            }
+
+            if (id === 'push') {
+                if (step === 1) {
+                    if (val !== opp || shields[r][c] || getEmptyNeighbors4(r, c).length === 0) return;
+                    activeAugmentMode.step = 2;
+                    activeAugmentMode.selectedCell = { r, c };
+                    updateHUD();
+                    drawBoard();
+                } else {
+                    const dist = Math.abs(r - selectedCell.r) + Math.abs(c - selectedCell.c);
+                    if (dist !== 1 || val !== EMPTY) return;
+                    moveHistory.push(createSnapshot());
+                    board[r][c] = opp;
+                    board[selectedCell.r][selectedCell.c] = EMPTY;
+                    aug.used = true;
+                    activeAugmentMode = null;
+                    playStoneSound();
+                    showToast('💨 상대 돌을 밀어냈습니다.');
+                    drawBoard();
+                    updateHUD();
+                }
+                return;
+            }
+
+            if (id === 'relocate') {
+                if (step === 1) {
+                    if (val !== color || shields[r][c]) return;
+                    activeAugmentMode.step = 2;
+                    activeAugmentMode.selectedCell = { r, c };
+                    updateHUD();
+                    drawBoard();
+                } else {
+                    if (val !== EMPTY) return;
+                    moveHistory.push(createSnapshot());
+                    board[selectedCell.r][selectedCell.c] = EMPTY;
+                    board[r][c] = color;
+                    lastMove = { r, c };
+                    aug.used = true;
+                    activeAugmentMode = null;
+                    playStoneSound();
+                    showToast('🔄 돌을 재배치했습니다.');
+                    drawBoard();
+                    updateHUD();
+                    const winLine = checkWinAt(r, c, color, getRequiredWinLength(color));
+                    if (winLine) {
+                        resolvePotentialWin(color, winLine, { r, c }, () => {
+                            updateHUD();
+                            drawBoard();
+                        });
+                    }
+                }
+                return;
+            }
+
+            if (id === 'swap') {
+                if (step === 1) {
+                    if (val !== color || shields[r][c]) return;
+                    activeAugmentMode.step = 2;
+                    activeAugmentMode.selectedCell = { r, c };
+                    updateHUD();
+                    drawBoard();
+                } else {
+                    if (val !== opp || shields[r][c]) return;
+                    moveHistory.push(createSnapshot());
+                    board[selectedCell.r][selectedCell.c] = opp;
+                    board[r][c] = color;
+                    lastMove = { r, c };
+                    aug.used = true;
+                    activeAugmentMode = null;
+                    playAugmentSound();
+                    showToast('⇄ 돌 위치를 교환했습니다.');
+                    drawBoard();
+                    updateHUD();
+                    const winLine = checkWinAt(r, c, color, getRequiredWinLength(color)) || checkAnyWinOnBoard(color, getRequiredWinLength(color));
+                    if (winLine) {
+                        resolvePotentialWin(color, winLine, { r, c }, () => {
+                            updateHUD();
+                            drawBoard();
+                        });
+                    }
+                }
+            }
+        }
+
+        function applyBombEffect(r, c, placer) {
+            const opp = 3 - placer;
+            const candidates = [];
+            for (let dr = -1; dr <= 1; dr++) {
+                for (let dc = -1; dc <= 1; dc++) {
+                    if (dr === 0 && dc === 0) continue;
+                    const nr = r + dr;
+                    const nc = c + dc;
+                    if (inBounds(nr, nc) && board[nr][nc] === opp && !shields[nr][nc]) {
+                        candidates.push({ r: nr, c: nc });
+                    }
+                }
+            }
+            const targets = candidates.sort(() => Math.random() - 0.5).slice(0, 2);
+            for (const p of targets) {
+                board[p.r][p.c] = EMPTY;
+            }
+            spawnBlastRing(r, c);
+            playBombSound();
+        }
+
+        function spawnBlastRing(r, c) {
+            const x = paddingPx + c * cellPx;
+            const y = paddingPx + r * cellPx;
+            const ring = document.createElement('div');
+            ring.className = 'blast-ring';
+            const size = cellPx * 2.8;
+            ring.style.width = `${size}px`;
+            ring.style.height = `${size}px`;
+            ring.style.left = `${x}px`;
+            ring.style.top = `${y}px`;
+            effectOverlay.appendChild(ring);
+            setTimeout(() => ring.remove(), 520);
+        }
+
+        /* =====================================================================
+         * 최후의 저항 (패배 위기 생존 판정) & "백선규" 히든 100% 실버 위장
+         * ===================================================================== */
+        function isBaekSeongyu(name) {
+            if (!name) return false;
+            return name.includes('백선규');
+        }
+
+        function isProtectedBaek(color) {
+            return !players[color].isAI && isBaekSeongyu(players[color].name);
+        }
+
+        function getRequiredWinLength(color) {
+            return win4Turns[color] > 0 ? 4 : 5;
+        }
+
+        /**
+         * 패배 직전 생존 판정 프로필:
+         * - 실버(기본): 표시 30% / 실제 30%
+         * - 골드 보유: 표시 40% / 실제 40%
+         * - 프리즘 보유: 표시 50% / 실제 50%
+         * - 백선규(히든): 표시 실버 30% / 실제 100%
+         */
+        function getSurvivalProfile(color) {
+            if (isProtectedBaek(color)) {
+                return { tier: 'silver', label: '실버', icon: '🛡️', displayChance: 30, actualChance: 100 };
+            }
+            const owned = playerAugments[color];
+            if (owned.some((a) => a.tier === 'prism')) {
+                return { tier: 'prism', label: '프리즘', icon: '💎', displayChance: 50, actualChance: 50 };
+            }
+            if (owned.some((a) => a.tier === 'gold')) {
+                return { tier: 'gold', label: '골드', icon: '✨', displayChance: 40, actualChance: 40 };
+            }
+            return { tier: 'silver', label: '실버', icon: '🛡️', displayChance: 30, actualChance: 30 };
+        }
+
+        function resolvePotentialWin(winner, winLine, triggerCell, onAfterDefend) {
+            if (gameOver || isSurvivalOpen) return;
+            const defender = 3 - winner;
+            const profile = getSurvivalProfile(defender);
+
+            isSurvivalOpen = true;
+            pendingSurvival = {
+                winner,
+                defender,
+                winLine: winLine.map((p) => ({ ...p })),
+                triggerCell: triggerCell ? { ...triggerCell } : null,
+                profile,
+                onAfterDefend,
+                rolling: false
+            };
+
+            survivalPlayerDot.className = `w-4 h-4 rounded-full inline-block ${defender === BLACK ? 'stone-icon-black' : 'stone-icon-white'}`;
+            survivalPlayerTitle.textContent = `${players[defender].name}님의 생존 판정`;
+            survivalTierCard.className = `aug-tier-${profile.tier} rounded-2xl p-4 sm:p-5 mb-4 text-left`;
+            survivalTierBadge.className = `text-[11px] font-black px-2.5 py-0.5 rounded-full aug-badge-${profile.tier}`;
+            survivalTierBadge.textContent = profile.label;
+            survivalTierIcon.textContent = profile.icon;
+            survivalChanceText.textContent = `${profile.displayChance}%`;
+            survivalSafeZone.style.width = `${profile.displayChance}%`;
+
+            survivalNeedle.style.transition = 'none';
+            survivalNeedle.style.left = '0%';
+            survivalResultText.className = 'min-h-[24px] text-sm font-extrabold text-[#5c4026] mb-4';
+            survivalResultText.textContent = players[defender].isAI
+                ? 'AI가 생존 확률을 판정 중입니다...'
+                : '버튼을 눌러 생존 확률에 도전하세요!';
+
+            survivalActionBtn.disabled = players[defender].isAI;
+            survivalActionBtn.textContent = players[defender].isAI ? '판정 대기 중...' : '생존 시도!';
+
+            survivalModal.classList.remove('hidden');
+            updateHUD();
+
+            if (players[defender].isAI) {
+                survivalTimer = setTimeout(() => {
+                    survivalTimer = null;
+                    rollSurvivalAttempt();
+                }, 650);
+            }
+        }
+
+        function rollSurvivalAttempt() {
+            if (!pendingSurvival || pendingSurvival.rolling) return;
+            pendingSurvival.rolling = true;
+            survivalActionBtn.disabled = true;
+            survivalActionBtn.textContent = '판정 중...';
+
+            const { winner, defender, winLine, triggerCell, profile, onAfterDefend } = pendingSurvival;
+            const success = (Math.random() * 100) < profile.actualChance;
+
+            // 표시된 생존 구간(0~displayChance%) 안에 자연스럽게 멈추도록 목표 위치 설정
+            const targetPct = success
+                ? 4 + Math.random() * Math.max(4, profile.displayChance - 8)
+                : Math.min(96, profile.displayChance + 4 + Math.random() * Math.max(4, 92 - profile.displayChance));
+
+            void survivalNeedle.offsetWidth;
+            survivalNeedle.style.transition = 'left 0.9s cubic-bezier(0.22, 1, 0.36, 1)';
+            survivalNeedle.style.left = `${targetPct}%`;
+
+            survivalTimer = setTimeout(() => {
+                survivalTimer = null;
+                if (!pendingSurvival) return;
+
+                if (success) {
+                    survivalResultText.className = 'min-h-[24px] text-sm font-extrabold text-emerald-700 mb-4';
+                    survivalResultText.textContent = '🛡️ 생존 성공! 4목 위협이 방어됩니다!';
+                    playShieldSound();
+                } else {
+                    survivalResultText.className = 'min-h-[24px] text-sm font-extrabold text-rose-600 mb-4';
+                    survivalResultText.textContent = '💥 생존 실패... 승부가 결정되었습니다.';
+                    playFailSound();
+                }
+
+                survivalResultTimer = setTimeout(() => {
+                    survivalResultTimer = null;
+                    survivalModal.classList.add('hidden');
+                    isSurvivalOpen = false;
+                    pendingSurvival = null;
+
+                    if (success) {
+                        applySurvivalDefense(defender, winner, winLine, triggerCell);
+                        const defWin = checkAnyWinOnBoard(defender, getRequiredWinLength(defender));
+                        if (defWin) {
+                            handleVictory(defender, defWin);
+                            return;
+                        }
+                        if (typeof onAfterDefend === 'function') {
+                            onAfterDefend();
+                        } else {
+                            updateHUD();
+                            drawBoard();
+                        }
+                    } else {
+                        handleVictory(winner, winLine);
+                    }
+                }, 850);
+            }, 950);
+        }
+
+        function applySurvivalDefense(defender, winner, initialWinLine, triggerCell) {
+            const reqLen = getRequiredWinLength(winner);
+            const defendedCells = [];
+            const defendedSet = new Set();
+
+            function markDefend(r, c) {
+                const key = `${r},${c}`;
+                board[r][c] = defender;
+                shields[r][c] = true;
+                if (!defendedSet.has(key)) {
+                    defendedSet.add(key);
+                    defendedCells.push({ r, c });
+                }
+            }
+
+            function blockOpenEndsOfAdjacentRuns(anchorR, anchorC) {
+                const minThreatLen = Math.max(3, reqLen - 1);
+                for (const [dr, dc] of DIRECTIONS) {
+                    for (const sign of [-1, 1]) {
+                        let count = 0;
+                        let nr = anchorR + dr * sign;
+                        let nc = anchorC + dc * sign;
+                        while (inBounds(nr, nc) && board[nr][nc] === winner) {
+                            count++;
+                            nr += dr * sign;
+                            nc += dc * sign;
+                        }
+                        if (count >= minThreatLen && inBounds(nr, nc) && board[nr][nc] === EMPTY) {
+                            markDefend(nr, nc);
+                        }
+                    }
+                }
+            }
+
+            const primaryAnchor = (triggerCell && initialWinLine.some((p) => p.r === triggerCell.r && p.c === triggerCell.c))
+                ? { r: triggerCell.r, c: triggerCell.c }
+                : (initialWinLine.find((p) => !shields[p.r][p.c] && board[p.r][p.c] === winner) || initialWinLine[Math.floor(initialWinLine.length / 2)]);
+
+            if (primaryAnchor) {
+                markDefend(primaryAnchor.r, primaryAnchor.c);
+                blockOpenEndsOfAdjacentRuns(primaryAnchor.r, primaryAnchor.c);
+            }
+
+            let safety = 0;
+            while (safety < 16) {
+                const remainingWin = checkAnyWinOnBoard(winner, reqLen);
+                if (!remainingWin) break;
+                const mid = remainingWin[Math.floor(remainingWin.length / 2)];
+                const anchor = (board[mid.r][mid.c] === winner && !shields[mid.r][mid.c])
+                    ? mid
+                    : (remainingWin.find((p) => !shields[p.r][p.c]) || mid);
+                markDefend(anchor.r, anchor.c);
+                blockOpenEndsOfAdjacentRuns(anchor.r, anchor.c);
+                safety++;
+            }
+
+            if (defendedCells.length > 0) {
+                lastMove = { ...defendedCells[0] };
+            }
+
+            drawBoard();
+            for (const cell of defendedCells) {
+                spawnDefenseRing(cell.r, cell.c);
+            }
+        }
+
+        function spawnDefenseRing(r, c) {
+            const x = paddingPx + c * cellPx;
+            const y = paddingPx + r * cellPx;
+            const ring = document.createElement('div');
+            ring.className = 'defense-ring';
+            const size = cellPx * 2.2;
+            ring.style.width = `${size}px`;
+            ring.style.height = `${size}px`;
+            ring.style.left = `${x}px`;
+            ring.style.top = `${y}px`;
+            effectOverlay.appendChild(ring);
+            setTimeout(() => ring.remove(), 750);
+        }
+
+        /* =====================================================================
+         * 착수 & 승패 판정 로직
+         * ===================================================================== */
+        function canPlaceAt(r, c, color) {
+            if (!inBounds(r, c)) return false;
+            const cellVal = board[r][c];
+            if (cellVal === EMPTY) return true;
+            if (cellVal === ROCK) return false;
+            if (armedAugment[color] && armedAugment[color].id === 'overwrite_cd' && cellVal === (3 - color) && !shields[r][c]) {
+                return true;
+            }
+            return false;
+        }
+
+        function checkWinAt(r, c, color, reqLen) {
+            if (!inBounds(r, c) || board[r][c] !== color) return null;
+            for (const [dr, dc] of DIRECTIONS) {
+                const line = [{ r, c }];
+                for (const sign of [-1, 1]) {
+                    let nr = r + dr * sign;
+                    let nc = c + dc * sign;
+                    while (inBounds(nr, nc) && board[nr][nc] === color) {
+                        line.push({ r: nr, c: nc });
+                        nr += dr * sign;
+                        nc += dc * sign;
+                    }
+                }
+                if (line.length >= reqLen) {
+                    line.sort((a, b) => (a.r !== b.r ? a.r - b.r : a.c - b.c));
+                    return line;
+                }
+            }
+            return null;
+        }
+
+        function checkAnyWinOnBoard(color, reqLen) {
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    if (board[r][c] !== color) continue;
+                    const line = checkWinAt(r, c, color, reqLen);
+                    if (line) return line;
+                }
+            }
+            return null;
+        }
+
+        function isBoardFull() {
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    if (board[r][c] === EMPTY) return false;
+                }
+            }
+            return true;
+        }
+
+        function placeStone(r, c) {
+            if (gameOver || isDraftOpen || isSurvivalOpen) return;
+            const placer = currentTurn;
+            if (!canPlaceAt(r, c, placer)) return;
+
+            const reqLen = getRequiredWinLength(placer);
+            const armed = armedAugment[placer];
+            const isOverwriteArmed = armed && armed.id === 'overwrite_cd';
+            const isBombArmed = armed && armed.id === 'bomb';
+            const usedOverwriteAug = isOverwriteArmed && board[r][c] === (3 - placer);
+
+            moveHistory.push(createSnapshot());
+
+            board[r][c] = placer;
+            shields[r][c] = false;
+            lastMove = { r, c };
+            moveCount++;
+            hoverCell = null;
+
+            if (usedOverwriteAug) {
+                const aug = playerAugments[placer].find((a) => a.uid === armed.uid);
+                if (aug) aug.used = true;
+                armedAugment[placer] = null;
+            }
+            if (isBombArmed) {
+                const aug = playerAugments[placer].find((a) => a.uid === armed.uid);
+                if (aug) aug.used = true;
+                armedAugment[placer] = null;
+                applyBombEffect(r, c, placer);
+            } else {
+                playStoneSound();
+            }
+
+            // 거울 분신 자동 추가 착수
+            if (mirrorTurns[placer] > 0) {
+                const mr = BOARD_SIZE - 1 - r;
+                const mc = BOARD_SIZE - 1 - c;
+                if ((mr !== r || mc !== c) && board[mr][mc] === EMPTY) {
+                    board[mr][mc] = placer;
+                }
+            }
+
+            drawBoard();
+
+            const winLine = checkWinAt(r, c, placer, reqLen) || checkAnyWinOnBoard(placer, reqLen);
+            if (winLine) {
+                resolvePotentialWin(placer, winLine, { r, c }, () => {
+                    extraPlacements[placer] = 0;
+                    if (isBoardFull()) {
+                        gameOver = true;
+                        updateHUD();
+                        showDrawModal();
+                        return;
+                    }
+                    if (win4Turns[placer] > 0) win4Turns[placer]--;
+                    if (mirrorTurns[placer] > 0) mirrorTurns[placer]--;
+                    advanceTurn();
+                });
+                return;
+            }
+
+            if (isBoardFull()) {
+                gameOver = true;
+                updateHUD();
+                showDrawModal();
+                return;
+            }
+
+            if (extraPlacements[placer] > 0) {
+                extraPlacements[placer]--;
+                updateHUD();
+                if (!checkAndStartAugmentRound() && !gameOver && players[currentTurn].isAI) {
+                    scheduleAiMove();
+                }
+                return;
+            }
+
+            if (win4Turns[placer] > 0) win4Turns[placer]--;
+            if (mirrorTurns[placer] > 0) mirrorTurns[placer]--;
+
+            advanceTurn();
+        }
+
+        function advanceTurn() {
+            currentTurn = 3 - currentTurn;
+            updateHUD();
+            drawBoard();
+
+            if (!checkAndStartAugmentRound() && !gameOver && players[currentTurn].isAI) {
+                scheduleAiMove();
+            }
+        }
+
+        function handleVictory(winner, line) {
+            gameOver = true;
+            winningLine = line ? line.map((p) => ({ ...p })) : [];
+            activeAugmentMode = null;
+            playVictorySound();
+            updateHUD();
+            drawBoard();
+
+            victoryBadge.textContent = '🏆';
+            victoryTitle.textContent = `${players[winner].name} 승리!`;
+            const len = winningLine.length;
+            victorySubtitle.textContent = `${winner === BLACK ? '흑돌' : '백돌'}이 ${len}목을 완성해 대국을 가져갔습니다. (${moveCount}수)`;
+            victoryModal.classList.remove('hidden');
+        }
+
+        function showDrawModal() {
+            playFailSound();
+            victoryBadge.textContent = '🤝';
+            victoryTitle.textContent = '무승부!';
+            victorySubtitle.textContent = '바둑판이 가득 찼습니다. 멋진 대국이었습니다!';
+            victoryModal.classList.remove('hidden');
+        }
+
+        /* =====================================================================
+         * AI 대전 엔진
+         * ===================================================================== */
+        function hasNeighbor(r, c, dist) {
+            for (let dr = -dist; dr <= dist; dr++) {
+                for (let dc = -dist; dc <= dist; dc++) {
+                    if (dr === 0 && dc === 0) continue;
+                    const nr = r + dr;
+                    const nc = c + dc;
+                    if (inBounds(nr, nc) && board[nr][nc] !== EMPTY) return true;
+                }
+            }
+            return false;
+        }
+
+        function evaluateLineScore(count, openEnds, reqLen) {
+            if (count >= reqLen) return 1000000;
+            if (count === reqLen - 1) {
+                if (openEnds === 2) return 50000;
+                if (openEnds === 1) return 6000;
+            }
+            if (count === reqLen - 2) {
+                if (openEnds === 2) return 4000;
+                if (openEnds === 1) return 500;
+            }
+            if (count === reqLen - 3) {
+                if (openEnds === 2) return 220;
+                if (openEnds === 1) return 40;
+            }
+            return openEnds === 2 ? 12 : 2;
+        }
+
+        function evaluateCellForColor(r, c, color) {
+            const reqLen = getRequiredWinLength(color);
+            let score = 0;
+
+            for (const [dr, dc] of DIRECTIONS) {
+                let count = 1;
+                let openEnds = 0;
+
+                for (const sign of [-1, 1]) {
+                    let nr = r + dr * sign;
+                    let nc = c + dc * sign;
+                    while (inBounds(nr, nc) && board[nr][nc] === color) {
+                        count++;
+                        nr += dr * sign;
+                        nc += dc * sign;
+                    }
+                    if (inBounds(nr, nc) && board[nr][nc] === EMPTY) {
+                        openEnds++;
+                    }
+                }
+                score += evaluateLineScore(count, openEnds, reqLen);
+            }
+            return score;
+        }
+
+        function scheduleAiMove() {
+            if (aiThinkingTimer) clearTimeout(aiThinkingTimer);
+            aiThinkingTimer = setTimeout(() => {
+                aiThinkingTimer = null;
+                if (gameOver || isDraftOpen || isSurvivalOpen || !players[currentTurn].isAI) return;
+
+                maybeAiTriggerAugment(currentTurn);
+                if (gameOver || isDraftOpen || isSurvivalOpen) return;
+
+                const move = computeBestAiMove(currentTurn);
+                if (move) {
+                    placeStone(move.r, move.c);
+                }
+            }, 380);
+        }
+
+        function maybeAiTriggerAugment(aiColor) {
+            if (Math.random() > 0.42) return;
+            const unused = playerAugments[aiColor].filter((a) => !a.used && a.kind !== 'passive');
+            if (unused.length === 0) return;
+
+            const aug = unused[Math.floor(Math.random() * unused.length)];
+            if (aug.id === 'win4' || aug.id === 'mirror') {
+                executeBuffAugment(aiColor, aug);
+            } else if (aug.id === 'double') {
+                moveHistory.push(createSnapshot());
+                aug.used = true;
+                extraPlacements[aiColor] += 1;
+                showToast(`${players[aiColor].name} · 이중 착수 발동!`);
+                updateHUD();
+            } else if (aug.id === 'bomb' && !armedAugment[aiColor]) {
+                armedAugment[aiColor] = { uid: aug.uid, id: aug.id };
+                showToast(`${players[aiColor].name} · 폭탄 돌 장착!`);
+                updateHUD();
+            } else if (aug.id === 'invert' && moveCount >= 10) {
+                executeInvertAugment(aiColor, aug);
+            } else if (aug.id === 'rock') {
+                const opp = 3 - aiColor;
+                let best = null;
+                let bestVal = -1;
+                for (let r = 0; r < BOARD_SIZE; r++) {
+                    for (let c = 0; c < BOARD_SIZE; c++) {
+                        if (board[r][c] === EMPTY && hasNeighbor(r, c, 2)) {
+                            const v = evaluateCellForColor(r, c, opp);
+                            if (v > bestVal) {
+                                bestVal = v;
+                                best = { r, c };
+                            }
+                        }
+                    }
+                }
+                if (best) {
+                    moveHistory.push(createSnapshot());
+                    board[best.r][best.c] = ROCK;
+                    aug.used = true;
+                    showToast(`${players[aiColor].name} · 바위 설치!`);
+                    updateHUD();
+                    drawBoard();
+                }
+            }
+        }
+
+        function computeBestAiMove(aiColor) {
+            const oppColor = 3 - aiColor;
+            const reqLen = getRequiredWinLength(aiColor);
+
+            if (moveCount === 0 && board[7][7] === EMPTY) {
+                return { r: 7, c: 7 };
+            }
+
+            const candidates = [];
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    if (board[r][c] !== EMPTY) continue;
+                    if (hasNeighbor(r, c, 2)) {
+                        candidates.push({ r, c });
+                    }
+                }
+            }
+
+            if (candidates.length === 0) {
+                for (let r = 0; r < BOARD_SIZE; r++) {
+                    for (let c = 0; c < BOARD_SIZE; c++) {
+                        if (board[r][c] === EMPTY) candidates.push({ r, c });
+                    }
+                }
+                if (candidates.length === 0) return null;
+            }
+
+            let bestScore = -Infinity;
+            let bestMoves = [];
+
+            for (const { r, c } of candidates) {
+                const attackScore = evaluateCellForColor(r, c, aiColor);
+                const defendScore = evaluateCellForColor(r, c, oppColor);
+                const centerBias = (14 - (Math.abs(r - 7) + Math.abs(c - 7))) * 2;
+                const totalScore = attackScore * (reqLen === 4 ? 1.25 : 1.15) + defendScore * 1.0 + centerBias;
+
+                if (totalScore > bestScore) {
+                    bestScore = totalScore;
+                    bestMoves = [{ r, c }];
+                } else if (totalScore === bestScore) {
+                    bestMoves.push({ r, c });
+                }
+            }
+
+            return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+        }
+
+        /* =====================================================================
+         * 캔버스 크기 조정 & 전통 바둑판 렌더링
+         * ===================================================================== */
+        function resizeCanvas() {
+            const rect = boardContainer.getBoundingClientRect();
+            const size = Math.max(240, Math.floor(rect.width));
+            const dpr = window.devicePixelRatio || 1;
+
+            boardPx = size;
+            canvas.width = Math.floor(size * dpr);
+            canvas.height = Math.floor(size * dpr);
+            canvas.style.width = `${size}px`;
+            canvas.style.height = `${size}px`;
+
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            paddingPx = Math.round(size * 0.055);
+            cellPx = (size - paddingPx * 2) / (BOARD_SIZE - 1);
+
+            drawBoard();
+        }
+
+        function getCellFromPointer(clientX, clientY) {
+            const rect = canvas.getBoundingClientRect();
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
+            const c = Math.round((x - paddingPx) / cellPx);
+            const r = Math.round((y - paddingPx) / cellPx);
+            if (!inBounds(r, c)) return null;
+
+            const px = paddingPx + c * cellPx;
+            const py = paddingPx + r * cellPx;
+            const dist = Math.hypot(x - px, y - py);
+            if (dist > cellPx * 0.56) return null;
+
+            return { r, c };
+        }
+
+        function isValidAugmentTarget(r, c) {
+            if (!activeAugmentMode) return false;
+            const { color, id, step, selectedCell } = activeAugmentMode;
+            const opp = 3 - color;
+            const val = board[r][c];
+
+            if (id === 'rock') return val === EMPTY;
+            if (id === 'shield') return val === color && !shields[r][c];
+            if (id === 'flip') return val === opp && !shields[r][c];
+            if (id === 'push') {
+                if (step === 1) return val === opp && !shields[r][c] && getEmptyNeighbors4(r, c).length > 0;
+                return Math.abs(r - selectedCell.r) + Math.abs(c - selectedCell.c) === 1 && val === EMPTY;
+            }
+            if (id === 'relocate') {
+                if (step === 1) return val === color && !shields[r][c];
+                return val === EMPTY;
+            }
+            if (id === 'swap') {
+                if (step === 1) return val === color && !shields[r][c];
+                return val === opp && !shields[r][c];
+            }
+            return false;
+        }
+
+        function drawStone(cx, cy, color, radius, alpha) {
+            ctx.save();
+            ctx.globalAlpha = alpha;
+
+            // 부드러운 그림자
+            if (alpha > 0.75) {
+                ctx.beginPath();
+                ctx.arc(cx + radius * 0.1, cy + radius * 0.14, radius * 0.98, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(30, 18, 6, 0.34)';
+                ctx.fill();
+            }
+
+            const grad = ctx.createRadialGradient(
+                cx - radius * 0.32,
+                cy - radius * 0.34,
+                radius * 0.1,
+                cx,
+                cy,
+                radius
+            );
+
+            if (color === BLACK) {
+                grad.addColorStop(0, '#6a6a6a');
+                grad.addColorStop(0.35, '#252525');
+                grad.addColorStop(1, '#080808');
+            } else {
+                grad.addColorStop(0, '#ffffff');
+                grad.addColorStop(0.65, '#f2eee6');
+                grad.addColorStop(1, '#cfc5b4');
+            }
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+            ctx.fillStyle = grad;
+            ctx.fill();
+
+            if (color === WHITE) {
+                ctx.lineWidth = Math.max(0.7, radius * 0.05);
+                ctx.strokeStyle = 'rgba(130, 114, 92, 0.65)';
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        function drawRock(cx, cy, radius) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx + 1.5, cy + 2.5, radius * 0.95, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(30, 18, 6, 0.3)';
+            ctx.fill();
+
+            ctx.beginPath();
+            const pts = [
+                [-0.86, -0.25], [-0.38, -0.82], [0.42, -0.78],
+                [0.88, -0.18], [0.76, 0.56], [0.12, 0.86],
+                [-0.64, 0.64]
+            ];
+            pts.forEach(([px, py], i) => {
+                const vx = cx + px * radius;
+                const vy = cy + py * radius;
+                if (i === 0) ctx.moveTo(vx, vy);
+                else ctx.lineTo(vx, vy);
+            });
+            ctx.closePath();
+
+            const grad = ctx.createLinearGradient(cx - radius, cy - radius, cx + radius, cy + radius);
+            grad.addColorStop(0, '#9ca3af');
+            grad.addColorStop(0.55, '#64748b');
+            grad.addColorStop(1, '#334155');
+            ctx.fillStyle = grad;
+            ctx.fill();
+            ctx.lineWidth = 1.4;
+            ctx.strokeStyle = '#1e293b';
+            ctx.stroke();
+
+            // 바위 하이라이트
+            ctx.beginPath();
+            ctx.moveTo(cx - radius * 0.32, cy - radius * 0.5);
+            ctx.lineTo(cx + radius * 0.25, cy - radius * 0.42);
+            ctx.lineTo(cx + radius * 0.05, cy - radius * 0.05);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawShieldRing(cx, cy, radius) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius * 1.12, 0, Math.PI * 2);
+            ctx.lineWidth = Math.max(2.2, radius * 0.17);
+            ctx.strokeStyle = 'rgba(14, 165, 233, 0.92)';
+            ctx.shadowColor = 'rgba(56, 189, 248, 0.8)';
+            ctx.shadowBlur = 7;
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawBoard() {
+            if (!board || board.length !== BOARD_SIZE) return;
+            ctx.clearRect(0, 0, boardPx, boardPx);
+
+            // 1) 비자나무 바둑판 배경
+            const bgGrad = ctx.createLinearGradient(0, 0, boardPx, boardPx);
+            bgGrad.addColorStop(0, '#edd099');
+            bgGrad.addColorStop(0.5, '#dfb573');
+            bgGrad.addColorStop(1, '#c8954f');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, boardPx, boardPx);
+
+            // 2) 은은한 나뭇결 텍스처
+            ctx.save();
+            ctx.strokeStyle = 'rgba(120, 72, 20, 0.07)';
+            ctx.lineWidth = 1.4;
+            for (let y = 6; y < boardPx; y += 11) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.bezierCurveTo(
+                    boardPx * 0.33, y + Math.sin(y * 0.12) * 3,
+                    boardPx * 0.66, y - Math.cos(y * 0.11) * 3,
+                    boardPx, y
+                );
+                ctx.stroke();
+            }
+            ctx.restore();
+
+            // 3) 15×15 격자선 렌더링
+            ctx.save();
+            ctx.strokeStyle = '#4a3119';
+            ctx.lineWidth = Math.max(0.9, boardPx * 0.0022);
+            const endPos = paddingPx + (BOARD_SIZE - 1) * cellPx;
+            for (let i = 0; i < BOARD_SIZE; i++) {
+                const pos = paddingPx + i * cellPx;
+                ctx.beginPath();
+                ctx.moveTo(paddingPx, pos);
+                ctx.lineTo(endPos, pos);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(pos, paddingPx);
+                ctx.lineTo(pos, endPos);
+                ctx.stroke();
+            }
+            ctx.restore();
+
+            // 4) 화점(별점) 렌더링
+            ctx.save();
+            ctx.fillStyle = '#3b2514';
+            const starRadius = Math.max(2.6, cellPx * 0.11);
+            for (const [sr, sc] of STAR_POINTS) {
+                ctx.beginPath();
+                ctx.arc(paddingPx + sc * cellPx, paddingPx + sr * cellPx, starRadius, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+
+            // 5) 활성 증강 타겟 힌트 표시
+            if (activeAugmentMode && !gameOver) {
+                ctx.save();
+                for (let r = 0; r < BOARD_SIZE; r++) {
+                    for (let c = 0; c < BOARD_SIZE; c++) {
+                        if (activeAugmentMode.selectedCell && activeAugmentMode.selectedCell.r === r && activeAugmentMode.selectedCell.c === c) {
+                            const cx = paddingPx + c * cellPx;
+                            const cy = paddingPx + r * cellPx;
+                            ctx.beginPath();
+                            ctx.arc(cx, cy, cellPx * 0.49, 0, Math.PI * 2);
+                            ctx.lineWidth = 3;
+                            ctx.strokeStyle = '#f59e0b';
+                            ctx.stroke();
+                        } else if (activeAugmentMode.id === 'push' && activeAugmentMode.step === 2 && isValidAugmentTarget(r, c)) {
+                            const cx = paddingPx + c * cellPx;
+                            const cy = paddingPx + r * cellPx;
+                            ctx.beginPath();
+                            ctx.arc(cx, cy, cellPx * 0.24, 0, Math.PI * 2);
+                            ctx.fillStyle = 'rgba(16, 185, 129, 0.55)';
+                            ctx.fill();
+                        } else if (['shield', 'flip', 'push', 'relocate', 'swap'].includes(activeAugmentMode.id) &&
+                            ((activeAugmentMode.id !== 'relocate' && activeAugmentMode.id !== 'push') || activeAugmentMode.step === 1) &&
+                            (activeAugmentMode.id !== 'swap' || true) &&
+                            board[r][c] !== EMPTY && board[r][c] !== ROCK && isValidAugmentTarget(r, c)) {
+                            const cx = paddingPx + c * cellPx;
+                            const cy = paddingPx + r * cellPx;
+                            ctx.beginPath();
+                            ctx.arc(cx, cy, cellPx * 0.48, 0, Math.PI * 2);
+                            ctx.lineWidth = 2.2;
+                            ctx.strokeStyle = 'rgba(16, 185, 129, 0.88)';
+                            ctx.stroke();
+                        }
+                    }
+                }
+                ctx.restore();
+            }
+
+            // 6) 바둑돌 / 바위 / 방어막 렌더링
+            const stoneRadius = cellPx * 0.44;
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    const val = board[r][c];
+                    if (val === EMPTY) continue;
+                    const cx = paddingPx + c * cellPx;
+                    const cy = paddingPx + r * cellPx;
+
+                    if (val === ROCK) {
+                        drawRock(cx, cy, stoneRadius * 0.96);
+                    } else {
+                        drawStone(cx, cy, val, stoneRadius, 1);
+                        if (shields[r][c]) {
+                            drawShieldRing(cx, cy, stoneRadius);
+                        }
+                    }
+                }
+            }
+
+            // 7) 최근 착수 표시 점
+            if (lastMove && board[lastMove.r][lastMove.c] !== EMPTY) {
+                const lx = paddingPx + lastMove.c * cellPx;
+                const ly = paddingPx + lastMove.r * cellPx;
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(lx, ly, Math.max(3, cellPx * 0.13), 0, Math.PI * 2);
+                ctx.fillStyle = '#f97316';
+                ctx.fill();
+                ctx.lineWidth = 1.2;
+                ctx.strokeStyle = '#fff7ed';
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 8) 승리 라인 강조
+            if (winningLine.length > 0) {
+                ctx.save();
+                for (const p of winningLine) {
+                    const wx = paddingPx + p.c * cellPx;
+                    const wy = paddingPx + p.r * cellPx;
+                    ctx.beginPath();
+                    ctx.arc(wx, wy, stoneRadius * 1.09, 0, Math.PI * 2);
+                    ctx.lineWidth = 3;
+                    ctx.strokeStyle = '#fbbf24';
+                    ctx.shadowColor = 'rgba(245, 158, 11, 0.9)';
+                    ctx.shadowBlur = 10;
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+
+            // 9) 호버 미리보기 (일반 상태에서는 빈 칸에만 표시)
+            if (hoverCell && !gameOver && !isDraftOpen && !isSurvivalOpen && !players[currentTurn].isAI) {
+                const { r, c } = hoverCell;
+                const cx = paddingPx + c * cellPx;
+                const cy = paddingPx + r * cellPx;
+                if (activeAugmentMode) {
+                    if (isValidAugmentTarget(r, c)) {
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.arc(cx, cy, stoneRadius * 0.92, 0, Math.PI * 2);
+                        ctx.fillStyle = 'rgba(16, 185, 129, 0.28)';
+                        ctx.fill();
+                        ctx.lineWidth = 2;
+                        ctx.strokeStyle = 'rgba(5, 150, 105, 0.9)';
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+                } else if (canPlaceAt(r, c, currentTurn)) {
+                    drawStone(cx, cy, currentTurn, stoneRadius, 0.42);
+                }
+            }
+        }
+
+        /* =====================================================================
+         * 이벤트 바인딩
+         * ===================================================================== */
+        canvas.addEventListener('pointermove', (e) => {
+            if (e.pointerType === 'touch') return;
+            if (gameOver || isDraftOpen || isSurvivalOpen || players[currentTurn].isAI) {
+                canvas.style.cursor = 'default';
+                return;
+            }
+            const cell = getCellFromPointer(e.clientX, e.clientY);
+            let nextHover = null;
+
+            if (activeAugmentMode) {
+                if (cell && isValidAugmentTarget(cell.r, cell.c)) {
+                    nextHover = cell;
+                }
+            } else {
+                const isArmedOverwrite = armedAugment[currentTurn] && armedAugment[currentTurn].id === 'overwrite_cd';
+                if (cell && (board[cell.r][cell.c] === EMPTY || (isArmedOverwrite && board[cell.r][cell.c] === (3 - currentTurn) && !shields[cell.r][cell.c]))) {
+                    nextHover = cell;
+                }
+            }
+
+            canvas.style.cursor = nextHover ? 'pointer' : 'default';
+
+            const changed =
+                (hoverCell === null) !== (nextHover === null) ||
+                (hoverCell && nextHover && (hoverCell.r !== nextHover.r || hoverCell.c !== nextHover.c));
+
+            if (changed) {
+                hoverCell = nextHover;
+                drawBoard();
+            }
+        });
+
+        canvas.addEventListener('pointerleave', () => {
+            if (hoverCell) {
+                hoverCell = null;
+                drawBoard();
+            }
+        });
+
+        let pointerDownPos = null;
+        canvas.addEventListener('pointerdown', (e) => {
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            pointerDownPos = { x: e.clientX, y: e.clientY };
+        });
+
+        canvas.addEventListener('pointerup', (e) => {
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            if (pointerDownPos) {
+                const moved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+                pointerDownPos = null;
+                if (moved > 20) return;
+            }
+            if (gameOver || isDraftOpen || isSurvivalOpen || players[currentTurn].isAI) return;
+            ensureAudioCtx();
+
+            const cell = getCellFromPointer(e.clientX, e.clientY);
+            if (!cell) return;
+
+            if (activeAugmentMode) {
+                handleActiveAugmentClick(cell);
+            } else {
+                placeStone(cell.r, cell.c);
+            }
+        });
+
+        cancelAugBtn.addEventListener('click', () => {
+            activeAugmentMode = null;
+            updateHUD();
+            drawBoard();
+        });
+
+        survivalActionBtn.addEventListener('click', () => {
+            ensureAudioCtx();
+            rollSurvivalAttempt();
+        });
+
+        undoBtn.addEventListener('click', () => {
+            if (gameOver || isDraftOpen || isSurvivalOpen || moveHistory.length === 0) return;
+            if (aiThinkingTimer) {
+                clearTimeout(aiThinkingTimer);
+                aiThinkingTimer = null;
+            }
+
+            // AI 대전에서는 사람 차례로 깔끔하게 되감기
+            let snap = moveHistory.pop();
+            if (players[3 - currentTurn].isAI && !players[currentTurn].isAI && players[snap.currentTurn].isAI && moveHistory.length > 0) {
+                snap = moveHistory.pop();
+            }
+            restoreSnapshot(snap);
+            updateHUD();
+            drawBoard();
+            showToast('↩ 한 수 되돌렸습니다.');
+        });
+
+        restartBtn.addEventListener('click', () => initGame());
+        modalRestartBtn.addEventListener('click', () => initGame());
+        setupBtn.addEventListener('click', () => goBackToSetup());
+        modalSetupBtn.addEventListener('click', () => goBackToSetup());
+
+        /* =====================================================================
+         * 증강 능력 도감 렌더링 & 모달 제어
+         * ===================================================================== */
+        function renderGuideContent() {
+            if (!guideContent) return;
+            const tierMeta = [
+                { key: 'silver', label: '실버 증강', badgeCls: 'aug-badge-silver', survival: '생존 확률 30%', desc: '판을 유연하게 비틀어 주는 유틸·수비 능력' },
+                { key: 'gold', label: '골드 증강', badgeCls: 'aug-badge-gold', survival: '생존 확률 40%', desc: '국면을 단숨에 흔드는 핵심 공격·변수 능력' },
+                { key: 'prism', label: '프리즘 증강', badgeCls: 'aug-badge-prism', survival: '생존 확률 50%', desc: '오목의 기본 규칙을 뒤집는 최상위 능력' }
+            ];
+
+            guideContent.innerHTML = '';
+            for (const tier of tierMeta) {
+                const section = document.createElement('section');
+                section.className = 'space-y-2.5';
+
+                const header = document.createElement('div');
+                header.className = 'flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[#e3cba5]';
+                header.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-black px-2.5 py-0.5 rounded-full ${tier.badgeCls}">${tier.label}</span>
+                        <span class="text-xs font-bold text-[#6e4f32]">${tier.desc}</span>
+                    </div>
+                    <span class="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">최후의 저항 · ${tier.survival}</span>
+                `;
+                section.appendChild(header);
+
+                const grid = document.createElement('div');
+                grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2.5';
+
+                const items = AUGMENT_POOL.filter((a) => a.tier === tier.key);
+                for (const aug of items) {
+                    const card = document.createElement('div');
+                    card.className = `aug-tier-${aug.tier} rounded-2xl p-3.5 text-left flex flex-col gap-1.5`;
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5 font-black text-sm">
+                                <span class="text-xl leading-none">${aug.icon}</span>
+                                <span>${aug.name}</span>
+                            </div>
+                            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-white/75 border border-black/10 shrink-0">${aug.usage}</span>
+                        </div>
+                        <p class="text-[11px] sm:text-xs font-bold opacity-90 leading-relaxed">${aug.desc}</p>
+                        <p class="text-[11px] opacity-80 leading-relaxed border-t border-black/10 pt-1.5">${aug.detail}</p>
+                    `;
+                    grid.appendChild(card);
+                }
+
+                section.appendChild(grid);
+                guideContent.appendChild(section);
+            }
+        }
+
+        function openGuideModal() {
+            if (!guideContent.hasChildNodes()) {
+                renderGuideContent();
+            }
+            guideModal.classList.remove('hidden');
+        }
+
+        function closeGuideModal() {
+            guideModal.classList.add('hidden');
+        }
+
+        setupGuideBtn.addEventListener('click', openGuideModal);
+        guideBtn.addEventListener('click', openGuideModal);
+        closeGuideBtn.addEventListener('click', closeGuideModal);
+        guideModal.addEventListener('click', (e) => {
+            if (e.target === guideModal) closeGuideModal();
+        });
+
+        /* =====================================================================
+         * 전체 화면 전환 & 오프라인 단독 HTML 저장 / PWA 매니페스트 등록
+         * ===================================================================== */
+        function getFullscreenElement() {
+            return document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement || null;
+        }
+
+        function updateFullscreenButtons() {
+            const isFs = Boolean(getFullscreenElement());
+            document.body.classList.toggle('is-fullscreen', isFs);
+            const label = isFs ? '🗗 창 모드' : '⛶ 전체 화면';
+            if (setupFullscreenBtn) setupFullscreenBtn.textContent = label;
+            if (fullscreenBtn) fullscreenBtn.textContent = label;
+        }
+
+        function handleFullscreenChange() {
+            updateFullscreenButtons();
+            setTimeout(() => {
+                if (!gameScreen.classList.contains('hidden')) {
+                    resizeCanvas();
+                }
+            }, 120);
+        }
+
+        async function toggleFullscreen() {
+            const fsEl = getFullscreenElement();
+            try {
+                if (!fsEl) {
+                    const target = document.documentElement;
+                    if (target.requestFullscreen) {
+                        await target.requestFullscreen();
+                    } else if (target.webkitRequestFullscreen) {
+                        target.webkitRequestFullscreen();
+                    } else if (target.msRequestFullscreen) {
+                        target.msRequestFullscreen();
+                    } else {
+                        showToast('이 환경에서는 F11 또는 HTML 파일 저장 후 전체 화면을 이용해 주세요.');
+                        return;
+                    }
+                } else if (document.exitFullscreen) {
+                    await document.exitFullscreen();
+                } else if (document.webkitExitFullscreen) {
+                    document.webkitExitFullscreen();
+                } else if (document.msExitFullscreen) {
+                    document.msExitFullscreen();
+                }
+            } catch (e) {
+                showToast('미리보기 창에서는 전체 화면이 제한될 수 있어요. HTML로 저장해 열어보세요!');
+            }
+            updateFullscreenButtons();
+        }
+
+        function openOfflineModal() {
+            offlineAppModal.classList.remove('hidden');
+        }
+
+        function closeOfflineModal() {
+            offlineAppModal.classList.add('hidden');
+        }
+
+        function downloadOfflineApp() {
+            try {
+                const htmlSource = cleanAppHtmlSnapshot || ('<!DOCTYPE html>\n' + document.documentElement.outerHTML);
+                const blob = new Blob([htmlSource], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = '증강오목_오프라인.html';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1500);
+                showToast('💾 증강오목_오프라인.html 저장을 시작했습니다!');
+            } catch (e) {
+                showToast('브라우저에서 Ctrl+S (웹페이지 저장)로 내려받아 주세요.');
+            }
+        }
+
+        function registerInlineManifest() {
+            if (!location.protocol.startsWith('http')) return;
+            try {
+                const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#6d431d"/><rect x="18" y="18" width="156" height="156" rx="28" fill="#dfb573"/><g stroke="#4a3119" stroke-width="4.5"><line x1="48" y1="48" x2="144" y2="48"/><line x1="48" y1="96" x2="144" y2="96"/><line x1="48" y1="144" x2="144" y2="144"/><line x1="48" y1="48" x2="48" y2="144"/><line x1="96" y1="48" x2="96" y2="144"/><line x1="144" y1="48" x2="144" y2="144"/></g><circle cx="72" cy="72" r="22" fill="#1a1a1a"/><circle cx="120" cy="120" r="22" fill="#f7f3eb" stroke="#9b8b72" stroke-width="3"/></svg>`;
+                const iconUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(iconSvg)}`;
+                const manifest = {
+                    name: '증강 오목 (Augmented Gomoku)',
+                    short_name: '증강 오목',
+                    start_url: './',
+                    display: 'fullscreen',
+                    orientation: 'portrait',
+                    background_color: '#f1e1c6',
+                    theme_color: '#6d431d',
+                    icons: [{ src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' }]
+                };
+                const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                const link = document.createElement('link');
+                link.rel = 'manifest';
+                link.href = URL.createObjectURL(blob);
+                document.head.appendChild(link);
+            } catch (e) { /* ignore */ }
+        }
+
+        setupFullscreenBtn.addEventListener('click', toggleFullscreen);
+        fullscreenBtn.addEventListener('click', toggleFullscreen);
+        setupOfflineBtn.addEventListener('click', openOfflineModal);
+        offlineBtn.addEventListener('click', openOfflineModal);
+        closeOfflineBtn.addEventListener('click', closeOfflineModal);
+        downloadOfflineBtn.addEventListener('click', downloadOfflineApp);
+        offlineAppModal.addEventListener('click', (e) => {
+            if (e.target === offlineAppModal) closeOfflineModal();
+        });
+        document.addEventListener('fullscreenchange', handleFullscreenChange);
+        document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+        document.addEventListener('msfullscreenchange', handleFullscreenChange);
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (!guideModal.classList.contains('hidden')) closeGuideModal();
+                if (!offlineAppModal.classList.contains('hidden')) closeOfflineModal();
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            if (!gameScreen.classList.contains('hidden')) {
+                resizeCanvas();
+            }
+        });
+
+        /* =====================================================================
+         * 초기 진입점
+         * ===================================================================== */
+        window.addEventListener('load', () => {
+            // 동적 DOM 갱신 전에 깨끗한 원본 HTML 스냅샷을 저장해 오프라인 다운로드 시 그대로 제공
+            if (!cleanAppHtmlSnapshot) {
+                cleanAppHtmlSnapshot = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            }
+            registerInlineManifest();
+            updateSoundButtons();
+            updateFullscreenButtons();
+            setSetupMode('local');
+            setAiHumanColor(BLACK);
+            renderGuideContent();
+            if (typeof ResizeObserver !== 'undefined') {
+                const ro = new ResizeObserver(() => {
+                    if (!gameScreen.classList.contains('hidden')) {
+                        resizeCanvas();
+                    }
+                });
+                ro.observe(boardContainer);
+            }
+        });
+    </script>
+</body>
+</html>
+```
